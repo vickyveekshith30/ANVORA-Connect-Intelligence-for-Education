@@ -1,9 +1,12 @@
 from functools import lru_cache
 from pathlib import Path
+from dotenv import load_dotenv
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+ENV_FILE = BASE_DIR / ".env"
+load_dotenv(ENV_FILE, override=False)
 
 
 class Settings(BaseSettings):
@@ -26,9 +29,12 @@ class Settings(BaseSettings):
 
     whatsapp_webhook_url: str = ""
     smtp_webhook_url: str = ""
+    frontend_base_url: str = "http://localhost:3000"
+    fast2sms_api_key: str = ""
+    sms_dry_run: bool = False
 
     model_config = SettingsConfigDict(
-        env_file=str(BASE_DIR / ".env"),
+        env_file=str(ENV_FILE),
         env_file_encoding="utf-8",
         extra="ignore",
     )
