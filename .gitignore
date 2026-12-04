@@ -1,0 +1,18 @@
+# Python / Backend
+backend/.venv/
+backend/__pycache__/
+backend/data/
+backend/.pytest_cache/
+backend/.env
+*.pyc
+
+# Node / Next.js Frontend
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/.env.local
+npm-debug.log*
+
+# OS / IDE
+.DS_Store
+Thumbs.db
