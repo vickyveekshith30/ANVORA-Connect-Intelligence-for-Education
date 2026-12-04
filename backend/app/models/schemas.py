@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 UserRole = Literal["STUDENT", "FACULTY", "ADMIN"]
 LanguageCode = Literal["en", "kn", "hi"]
-RiskLevel = Literal["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+RiskLevel = Literal["LOW", "MEDIUM", "MODERATE", "HIGH", "CRITICAL"]
 MaterialType = Literal["NOTE", "ACTIVITY", "VIDEO", "SLIDES"]
 SubmissionStatus = Literal["NOT_STARTED", "IN_PROGRESS", "SUBMITTED", "GRADED"]
 AttendanceStatus = Literal["PRESENT", "ABSENT", "LATE"]
@@ -28,13 +28,15 @@ ApprovalStatus = Literal["PENDING_APPROVAL", "APPROVED", "REJECTED", "EXECUTED"]
 
 
 class LoginRequest(BaseModel):
-    email: str
-    password: str
+    identifier: Optional[str] = None
+    email: Optional[str] = None
+    password: str = "demo1234"
 
 
 class DemoLoginRequest(BaseModel):
     role: UserRole
     user_id: Optional[str] = None
+    usn: Optional[str] = None
 
 
 class UserPublic(BaseModel):
@@ -58,6 +60,12 @@ class AuthResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: UserPublic
+    role: UserRole
+    user_id: str
+    student_id: Optional[str] = None
+    usn: Optional[str] = None
+    full_name: str
+    redirect_to: str
 
 
 class SubmissionRequest(BaseModel):

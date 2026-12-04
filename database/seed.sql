@@ -1,5 +1,5 @@
 -- =============================================================================
--- CampusPulse AI: Seed Data (CSE Semester 5 - Section A)
+-- CampusPulse AI: Seed Data (CSE Semester 5 - Section A, 6 Student Roster)
 -- Demo Password for all seeded users: demo1234
 -- =============================================================================
 
@@ -25,7 +25,7 @@ TRUNCATE TABLE
 RESTART IDENTITY CASCADE;
 
 -- -----------------------------------------------------------------------------
--- 1. USERS (1 Admin, 3 Faculty, 2 Students; Parents NEVER have user logins)
+-- 1. USERS (1 Admin, 3 Faculty, 6 Students; Parents NEVER have user logins)
 -- Password hash corresponds to "demo1234" (verified by backend PBKDF2-HMAC-SHA256)
 -- -----------------------------------------------------------------------------
 INSERT INTO users (id, email, password_hash, full_name, role, preferred_language, avatar_url, phone)
@@ -38,17 +38,25 @@ VALUES
     ('20000000-0000-0000-0000-000000000002', 'vikramaditya.nair@alvas.edu.in', 'pbkdf2_sha256$demo$4f3d2e1a9b8c7d6e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e', 'Dr. Vikramaditya Nair', 'FACULTY', 'en', NULL, '+91-98450-22002'),
     ('20000000-0000-0000-0000-000000000003', 'sneha.deshmukh@alvas.edu.in', 'pbkdf2_sha256$demo$4f3d2e1a9b8c7d6e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e', 'Prof. Sneha Deshmukh', 'FACULTY', 'hi', NULL, '+91-98450-22003'),
 
-    -- 2 Students
+    -- 6 Students (CSE Sem 5 Section A)
     ('30000000-0000-0000-0000-000000000001', 'aarav.kulkarni@alvas.edu.in', 'pbkdf2_sha256$demo$4f3d2e1a9b8c7d6e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e', 'Aarav Kulkarni', 'STUDENT', 'kn', NULL, '+91-99001-33001'),
-    ('30000000-0000-0000-0000-000000000002', 'diya.menon@alvas.edu.in', 'pbkdf2_sha256$demo$4f3d2e1a9b8c7d6e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e', 'Diya Menon', 'STUDENT', 'en', NULL, '+91-99001-33002');
+    ('30000000-0000-0000-0000-000000000002', 'diya.menon@alvas.edu.in', 'pbkdf2_sha256$demo$4f3d2e1a9b8c7d6e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e', 'Diya Menon', 'STUDENT', 'en', NULL, '+91-99001-33002'),
+    ('30000000-0000-0000-0000-000000000003', 'rohan.shetty@alvas.edu.in', 'pbkdf2_sha256$demo$4f3d2e1a9b8c7d6e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e', 'Rohan Shetty', 'STUDENT', 'kn', NULL, '+91-99001-33003'),
+    ('30000000-0000-0000-0000-000000000004', 'ananya.sharma@alvas.edu.in', 'pbkdf2_sha256$demo$4f3d2e1a9b8c7d6e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e', 'Ananya Sharma', 'STUDENT', 'hi', NULL, '+91-99001-33004'),
+    ('30000000-0000-0000-0000-000000000005', 'karthik.kamath@alvas.edu.in', 'pbkdf2_sha256$demo$4f3d2e1a9b8c7d6e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e', 'Karthik Kamath', 'STUDENT', 'kn', NULL, '+91-99001-33005'),
+    ('30000000-0000-0000-0000-000000000006', 'neha.verma@alvas.edu.in', 'pbkdf2_sha256$demo$4f3d2e1a9b8c7d6e5f4a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e', 'Neha Verma', 'STUDENT', 'hi', NULL, '+91-99001-33006');
 
 -- -----------------------------------------------------------------------------
--- 2. STUDENTS (Aarav Kulkarni = kn + borderline/risky; Diya Menon = healthy)
+-- 2. STUDENTS (6 CSE Semester 5 Section A Students)
 -- -----------------------------------------------------------------------------
 INSERT INTO students (id, user_id, usn, dob, department, semester, section, parent_name, parent_phone, parent_email, gpa, risk_level)
 VALUES
-    ('40000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', '4AL23CS001', '2005-05-14', 'Computer Science & Engineering', 5, 'A', 'Suresh Kulkarni', '+91-94480-77101', 'suresh.kulkarni@example.com', 6.42, 'HIGH'),
-    ('40000000-0000-0000-0000-000000000002', '30000000-0000-0000-0000-000000000002', '4AL23CS014', '2005-08-22', 'Computer Science & Engineering', 5, 'A', 'Meera Menon', '+91-94480-77102', 'meera.menon@example.com', 9.18, 'LOW');
+    ('40000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', '4AL23CS001', '2005-08-14', 'Computer Science & Engineering', 5, 'A', 'Suresh Kulkarni', '+91-94480-77101', 'suresh.kulkarni@example.com', 7.15, 'HIGH'),
+    ('40000000-0000-0000-0000-000000000002', '30000000-0000-0000-0000-000000000002', '4AL23CS014', '2005-11-02', 'Computer Science & Engineering', 5, 'A', 'Meera Menon', '+91-94480-77102', 'meera.menon@example.com', 9.12, 'LOW'),
+    ('40000000-0000-0000-0000-000000000003', '30000000-0000-0000-0000-000000000003', '4AL23CS028', '2005-03-19', 'Computer Science & Engineering', 5, 'A', 'Prakash Shetty', '+91-94480-77103', 'prakash.shetty@example.com', 6.68, 'CRITICAL'),
+    ('40000000-0000-0000-0000-000000000004', '30000000-0000-0000-0000-000000000004', '4AL23CS035', '2005-06-27', 'Computer Science & Engineering', 5, 'A', 'Rajesh Sharma', '+91-94480-77104', 'rajesh.sharma@example.com', 7.85, 'MODERATE'),
+    ('40000000-0000-0000-0000-000000000005', '30000000-0000-0000-0000-000000000005', '4AL23CS042', '2005-01-11', 'Computer Science & Engineering', 5, 'A', 'Dinesh Kamath', '+91-94480-77105', 'dinesh.kamath@example.com', 8.64, 'LOW'),
+    ('40000000-0000-0000-0000-000000000006', '30000000-0000-0000-0000-000000000006', '4AL23CS055', '2005-09-08', 'Computer Science & Engineering', 5, 'A', 'Sunita Verma', '+91-94480-77106', 'sunita.verma@example.com', 8.10, 'LOW');
 
 -- -----------------------------------------------------------------------------
 -- 3. FACULTY (Qualified across overlapping CSE subjects for smart substitution)
@@ -69,19 +77,39 @@ VALUES
     ('60000000-0000-0000-0000-000000000003', 'BCS503', 'Theory of Computation', 'Computer Science & Engineering', 5, 'A', '50000000-0000-0000-0000-000000000003', 4, 'Finite automata, regular expressions, context-free grammars, pushdown automata, and Turing machines.', 'emerald');
 
 -- -----------------------------------------------------------------------------
--- 5. ENROLLMENTS
+-- 5. ENROLLMENTS (18 rows: all 6 students x 3 core courses)
 -- -----------------------------------------------------------------------------
 INSERT INTO enrollments (id, student_id, course_id, completion_pct, internal_score, attendance_pct, status)
 VALUES
-    -- Aarav Kulkarni (borderline / risky metrics in BCS502)
-    ('70000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000001', 50.00, 68.00, 80.00, 'ACTIVE'),
+    -- Aarav Kulkarni (avg attendance 72.5%, 3 consecutive absences in BCS502)
+    ('70000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000001', 50.00, 68.00, 87.50, 'ACTIVE'),
     ('70000000-0000-0000-0000-000000000002', '40000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000002', 33.33, 44.00, 70.00, 'AT_RISK'),
-    ('70000000-0000-0000-0000-000000000003', '40000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000003', 66.67, 72.00, 77.78, 'ACTIVE'),
+    ('70000000-0000-0000-0000-000000000003', '40000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000003', 50.00, 72.00, 60.00, 'AT_RISK'),
 
-    -- Diya Menon (strong metrics)
-    ('70000000-0000-0000-0000-000000000004', '40000000-0000-0000-0000-000000000002', '60000000-0000-0000-0000-000000000001', 100.00, 91.00, 90.00, 'ACTIVE'),
-    ('70000000-0000-0000-0000-000000000005', '40000000-0000-0000-0000-000000000002', '60000000-0000-0000-0000-000000000002', 66.67, 89.00, 90.00, 'ACTIVE'),
-    ('70000000-0000-0000-0000-000000000006', '40000000-0000-0000-0000-000000000002', '60000000-0000-0000-0000-000000000003', 100.00, 94.00, 100.00, 'ACTIVE');
+    -- Diya Menon (avg attendance 91.2%, 0 consecutive absences)
+    ('70000000-0000-0000-0000-000000000004', '40000000-0000-0000-0000-000000000002', '60000000-0000-0000-0000-000000000001', 100.00, 92.00, 90.91, 'ACTIVE'),
+    ('70000000-0000-0000-0000-000000000005', '40000000-0000-0000-0000-000000000002', '60000000-0000-0000-0000-000000000002', 66.67, 90.00, 91.67, 'ACTIVE'),
+    ('70000000-0000-0000-0000-000000000006', '40000000-0000-0000-0000-000000000002', '60000000-0000-0000-0000-000000000003', 100.00, 94.00, 90.91, 'ACTIVE'),
+
+    -- Rohan Shetty (avg attendance 66.0%, 4 consecutive absences in BCS502)
+    ('70000000-0000-0000-0000-000000000007', '40000000-0000-0000-0000-000000000003', '60000000-0000-0000-0000-000000000001', 50.00, 56.00, 71.43, 'AT_RISK'),
+    ('70000000-0000-0000-0000-000000000008', '40000000-0000-0000-0000-000000000003', '60000000-0000-0000-0000-000000000002', 33.33, 38.00, 60.00, 'AT_RISK'),
+    ('70000000-0000-0000-0000-000000000009', '40000000-0000-0000-0000-000000000003', '60000000-0000-0000-0000-000000000003', 50.00, 58.00, 66.67, 'AT_RISK'),
+
+    -- Ananya Sharma (avg attendance 74.0%, 2 consecutive absences in BCS502)
+    ('70000000-0000-0000-0000-000000000010', '40000000-0000-0000-0000-000000000004', '60000000-0000-0000-0000-000000000001', 100.00, 76.00, 77.78, 'ACTIVE'),
+    ('70000000-0000-0000-0000-000000000011', '40000000-0000-0000-0000-000000000004', '60000000-0000-0000-0000-000000000002', 33.33, 66.00, 72.73, 'AT_RISK'),
+    ('70000000-0000-0000-0000-000000000012', '40000000-0000-0000-0000-000000000004', '60000000-0000-0000-0000-000000000003', 50.00, 78.00, 71.43, 'AT_RISK'),
+
+    -- Karthik Kamath (avg attendance 86.5%, 0 consecutive absences)
+    ('70000000-0000-0000-0000-000000000013', '40000000-0000-0000-0000-000000000005', '60000000-0000-0000-0000-000000000001', 100.00, 88.00, 87.50, 'ACTIVE'),
+    ('70000000-0000-0000-0000-000000000014', '40000000-0000-0000-0000-000000000005', '60000000-0000-0000-0000-000000000002', 66.67, 84.00, 84.62, 'ACTIVE'),
+    ('70000000-0000-0000-0000-000000000015', '40000000-0000-0000-0000-000000000005', '60000000-0000-0000-0000-000000000003', 100.00, 86.00, 87.50, 'ACTIVE'),
+
+    -- Neha Verma (avg attendance 78.0%, 1 consecutive absence in BCS502)
+    ('70000000-0000-0000-0000-000000000016', '40000000-0000-0000-0000-000000000006', '60000000-0000-0000-0000-000000000001', 50.00, 80.00, 77.78, 'ACTIVE'),
+    ('70000000-0000-0000-0000-000000000017', '40000000-0000-0000-0000-000000000006', '60000000-0000-0000-0000-000000000002', 66.67, 78.00, 78.57, 'ACTIVE'),
+    ('70000000-0000-0000-0000-000000000018', '40000000-0000-0000-0000-000000000006', '60000000-0000-0000-0000-000000000003', 100.00, 82.00, 77.78, 'ACTIVE');
 
 -- -----------------------------------------------------------------------------
 -- 6. COURSE MATERIALS
@@ -102,21 +130,18 @@ VALUES
 -- -----------------------------------------------------------------------------
 INSERT INTO assignments (id, course_id, title, description, due_date, max_marks, is_published, created_by)
 VALUES
-    -- BCS501 (2 assignments: 1 graded, 1 due in 3 days)
     ('90000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000001', 'SRS Document & Use-Case Modeling', 'Draft an IEEE-830 compliant Software Requirements Specification with UML use-case and sequence diagrams.', NOW() - INTERVAL '5 days', 50, TRUE, '50000000-0000-0000-0000-000000000001'),
     ('90000000-0000-0000-0000-000000000002', '60000000-0000-0000-0000-000000000001', 'COCOMO-II Effort Estimation Worksheet', 'Compute organic and embedded project effort curves and submit sensitivity table.', NOW() + INTERVAL '3 days', 50, TRUE, '50000000-0000-0000-0000-000000000001'),
 
-    -- BCS502 (3 assignments: 1 graded low for Aarav, 1 due in 18 hours <50% class completion!)
     ('90000000-0000-0000-0000-000000000003', '60000000-0000-0000-0000-000000000002', 'Subnetting & VLSM Addressing Lab', 'Design a VLSM IP plan for a 4-building campus topology and verify routing tables.', NOW() - INTERVAL '6 days', 50, TRUE, '50000000-0000-0000-0000-000000000002'),
     ('90000000-0000-0000-0000-000000000004', '60000000-0000-0000-0000-000000000002', 'TCP Congestion Control Wireshark Analysis', 'Analyze packet loss traces and submit RTT vs cwnd plot before the 48-hour cutoff.', NOW() + INTERVAL '18 hours', 50, TRUE, '50000000-0000-0000-0000-000000000002'),
     ('90000000-0000-0000-0000-000000000005', '60000000-0000-0000-0000-000000000002', 'Distance Vector vs Link State Simulation', 'Compare Bellman-Ford and Dijkstra convergence under link failure in ns-3.', NOW() + INTERVAL '6 days', 50, TRUE, '50000000-0000-0000-0000-000000000002'),
 
-    -- BCS503 (2 assignments)
     ('90000000-0000-0000-0000-000000000006', '60000000-0000-0000-0000-000000000003', 'DFA Minimization & Regex Equivalence', 'Apply Myhill-Nerode theorem to minimize 6-state automata.', NOW() - INTERVAL '4 days', 50, TRUE, '50000000-0000-0000-0000-000000000003'),
     ('90000000-0000-0000-0000-000000000007', '60000000-0000-0000-0000-000000000003', 'CFG to Chomsky Normal Form Conversion', 'Convert ambiguous arithmetic grammars into CNF and design a CYK parser trace.', NOW() + INTERVAL '32 hours', 50, TRUE, '50000000-0000-0000-0000-000000000003');
 
 -- -----------------------------------------------------------------------------
--- 8. SUBMISSIONS (Realistic split: Aarav at 50% / 33% / 67%, Diya ahead)
+-- 8. SUBMISSIONS (42 records: all 6 students x 7 assignments)
 -- -----------------------------------------------------------------------------
 INSERT INTO submissions (assignment_id, student_id, status, score, submitted_at, feedback)
 VALUES
@@ -136,38 +161,98 @@ VALUES
     ('90000000-0000-0000-0000-000000000004', '40000000-0000-0000-0000-000000000002', 'IN_PROGRESS', NULL, NULL, NULL),
     ('90000000-0000-0000-0000-000000000005', '40000000-0000-0000-0000-000000000002', 'SUBMITTED', NULL, NOW() - INTERVAL '12 hours', NULL),
     ('90000000-0000-0000-0000-000000000006', '40000000-0000-0000-0000-000000000002', 'GRADED', 47.00, NOW() - INTERVAL '5 days', 'Outstanding state table.'),
-    ('90000000-0000-0000-0000-000000000007', '40000000-0000-0000-0000-000000000002', 'SUBMITTED', NULL, NOW() - INTERVAL '6 hours', NULL);
+    ('90000000-0000-0000-0000-000000000007', '40000000-0000-0000-0000-000000000002', 'SUBMITTED', NULL, NOW() - INTERVAL '6 hours', NULL),
+
+    -- Rohan Shetty
+    ('90000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000003', 'GRADED', 28.00, NOW() - INTERVAL '6 days', 'Missing sequence diagram edge cases.'),
+    ('90000000-0000-0000-0000-000000000002', '40000000-0000-0000-0000-000000000003', 'NOT_STARTED', NULL, NULL, NULL),
+    ('90000000-0000-0000-0000-000000000003', '40000000-0000-0000-0000-000000000003', 'GRADED', 19.00, NOW() - INTERVAL '7 days', 'Incomplete subnet calculations; attend remedial lab.'),
+    ('90000000-0000-0000-0000-000000000004', '40000000-0000-0000-0000-000000000003', 'NOT_STARTED', NULL, NULL, NULL),
+    ('90000000-0000-0000-0000-000000000005', '40000000-0000-0000-0000-000000000003', 'NOT_STARTED', NULL, NULL, NULL),
+    ('90000000-0000-0000-0000-000000000006', '40000000-0000-0000-0000-000000000003', 'GRADED', 29.00, NOW() - INTERVAL '5 days', 'Needs revision on Myhill-Nerode equivalence classes.'),
+    ('90000000-0000-0000-0000-000000000007', '40000000-0000-0000-0000-000000000003', 'NOT_STARTED', NULL, NULL, NULL),
+
+    -- Ananya Sharma
+    ('90000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000004', 'GRADED', 38.00, NOW() - INTERVAL '6 days', 'Well-structured SRS requirements.'),
+    ('90000000-0000-0000-0000-000000000002', '40000000-0000-0000-0000-000000000004', 'SUBMITTED', NULL, NOW() - INTERVAL '1 day', NULL),
+    ('90000000-0000-0000-0000-000000000003', '40000000-0000-0000-0000-000000000004', 'GRADED', 33.00, NOW() - INTERVAL '7 days', 'Check CIDR block boundaries for Lab-2.'),
+    ('90000000-0000-0000-0000-000000000004', '40000000-0000-0000-0000-000000000004', 'IN_PROGRESS', NULL, NULL, NULL),
+    ('90000000-0000-0000-0000-000000000005', '40000000-0000-0000-0000-000000000004', 'NOT_STARTED', NULL, NULL, NULL),
+    ('90000000-0000-0000-0000-000000000006', '40000000-0000-0000-0000-000000000004', 'GRADED', 39.00, NOW() - INTERVAL '5 days', 'Good transition table minimization.'),
+    ('90000000-0000-0000-0000-000000000007', '40000000-0000-0000-0000-000000000004', 'IN_PROGRESS', NULL, NULL, NULL),
+
+    -- Karthik Kamath
+    ('90000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000005', 'GRADED', 44.00, NOW() - INTERVAL '6 days', 'Strong traceability matrix.'),
+    ('90000000-0000-0000-0000-000000000002', '40000000-0000-0000-0000-000000000005', 'SUBMITTED', NULL, NOW() - INTERVAL '1 day', NULL),
+    ('90000000-0000-0000-0000-000000000003', '40000000-0000-0000-0000-000000000005', 'GRADED', 42.00, NOW() - INTERVAL '7 days', 'Clean subnet allocation.'),
+    ('90000000-0000-0000-0000-000000000004', '40000000-0000-0000-0000-000000000005', 'SUBMITTED', NULL, NOW() - INTERVAL '8 hours', NULL),
+    ('90000000-0000-0000-0000-000000000005', '40000000-0000-0000-0000-000000000005', 'IN_PROGRESS', NULL, NULL, NULL),
+    ('90000000-0000-0000-0000-000000000006', '40000000-0000-0000-0000-000000000005', 'GRADED', 43.00, NOW() - INTERVAL '5 days', 'Solid DFA proof.'),
+    ('90000000-0000-0000-0000-000000000007', '40000000-0000-0000-0000-000000000005', 'SUBMITTED', NULL, NOW() - INTERVAL '4 hours', NULL),
+
+    -- Neha Verma
+    ('90000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000006', 'GRADED', 40.00, NOW() - INTERVAL '6 days', 'Thorough use-case specifications.'),
+    ('90000000-0000-0000-0000-000000000002', '40000000-0000-0000-0000-000000000006', 'IN_PROGRESS', NULL, NULL, NULL),
+    ('90000000-0000-0000-0000-000000000003', '40000000-0000-0000-0000-000000000006', 'GRADED', 39.00, NOW() - INTERVAL '7 days', 'Good VLSM partitioning.'),
+    ('90000000-0000-0000-0000-000000000004', '40000000-0000-0000-0000-000000000006', 'NOT_STARTED', NULL, NULL, NULL),
+    ('90000000-0000-0000-0000-000000000005', '40000000-0000-0000-0000-000000000006', 'SUBMITTED', NULL, NOW() - INTERVAL '10 hours', NULL),
+    ('90000000-0000-0000-0000-000000000006', '40000000-0000-0000-0000-000000000006', 'GRADED', 41.00, NOW() - INTERVAL '5 days', 'Very clear regex reduction.'),
+    ('90000000-0000-0000-0000-000000000007', '40000000-0000-0000-0000-000000000006', 'SUBMITTED', NULL, NOW() - INTERVAL '5 hours', NULL);
 
 -- -----------------------------------------------------------------------------
--- 9. ATTENDANCE (Aarav: 70% in BCS502 with 3 consecutive recent absences!)
+-- 9. ATTENDANCE (Consistent percentages & consecutive absences across all 6 students)
 -- -----------------------------------------------------------------------------
 INSERT INTO attendance (student_id, course_id, date, period_number, status, marked_by, remarks)
-VALUES
-    -- BCS502 Computer Networks (10 classes for Aarav: 7 PRESENT, 3 consecutive ABSENT)
-    ('40000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000002', CURRENT_DATE - 14, 2, 'PRESENT', '50000000-0000-0000-0000-000000000002', NULL),
-    ('40000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000002', CURRENT_DATE - 12, 2, 'PRESENT', '50000000-0000-0000-0000-000000000002', NULL),
-    ('40000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000002', CURRENT_DATE - 10, 2, 'PRESENT', '50000000-0000-0000-0000-000000000002', NULL),
-    ('40000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000002', CURRENT_DATE - 9, 2, 'PRESENT', '50000000-0000-0000-0000-000000000002', NULL),
-    ('40000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000002', CURRENT_DATE - 7, 2, 'PRESENT', '50000000-0000-0000-0000-000000000002', NULL),
-    ('40000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000002', CURRENT_DATE - 5, 2, 'PRESENT', '50000000-0000-0000-0000-000000000002', NULL),
-    ('40000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000002', CURRENT_DATE - 4, 2, 'PRESENT', '50000000-0000-0000-0000-000000000002', NULL),
-    ('40000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000002', CURRENT_DATE - 3, 2, 'ABSENT', '50000000-0000-0000-0000-000000000002', 'Uninformed absence'),
-    ('40000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000002', CURRENT_DATE - 2, 2, 'ABSENT', '50000000-0000-0000-0000-000000000002', 'Missed lab tutorial'),
-    ('40000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000002', CURRENT_DATE - 1, 2, 'ABSENT', '50000000-0000-0000-0000-000000000002', '3rd consecutive absence'),
+SELECT
+    cfg.student_id::uuid,
+    cfg.course_id::uuid,
+    CURRENT_DATE + (-(cfg.total_sessions + 1 - gs.n)),
+    cfg.period_no,
+    CASE
+        WHEN (-(cfg.total_sessions + 1 - gs.n)) = ANY(cfg.absent_offsets) THEN 'ABSENT'::attendance_status
+        ELSE 'PRESENT'::attendance_status
+    END,
+    cfg.fac_id::uuid,
+    CASE
+        WHEN cfg.student_id = '40000000-0000-0000-0000-000000000001' AND cfg.course_id = '60000000-0000-0000-0000-000000000002' AND (-(cfg.total_sessions + 1 - gs.n)) = -1 THEN '3rd consecutive absence'
+        WHEN cfg.student_id = '40000000-0000-0000-0000-000000000003' AND cfg.course_id = '60000000-0000-0000-0000-000000000002' AND (-(cfg.total_sessions + 1 - gs.n)) = -1 THEN '4th consecutive absence'
+        WHEN cfg.student_id = '40000000-0000-0000-0000-000000000004' AND cfg.course_id = '60000000-0000-0000-0000-000000000002' AND (-(cfg.total_sessions + 1 - gs.n)) = -1 THEN '2nd consecutive absence'
+        WHEN (-(cfg.total_sessions + 1 - gs.n)) = ANY(cfg.absent_offsets) THEN 'Absent'
+        ELSE NULL
+    END
+FROM (
+    VALUES
+        -- Aarav Kulkarni (72.5% avg, 3 consecutive absences)
+        ('40000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000001', 1, '50000000-0000-0000-0000-000000000001', 8,  ARRAY[-4]::int[]),
+        ('40000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000002', 2, '50000000-0000-0000-0000-000000000002', 10, ARRAY[-3, -2, -1]::int[]),
+        ('40000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000003', 3, '50000000-0000-0000-0000-000000000003', 10, ARRAY[-9, -7, -5, -3]::int[]),
 
-    -- BCS501 for Aarav (5 sessions: 4 PRESENT, 1 ABSENT -> 80%)
-    ('40000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000001', CURRENT_DATE - 7, 1, 'PRESENT', '50000000-0000-0000-0000-000000000001', NULL),
-    ('40000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000001', CURRENT_DATE - 5, 1, 'PRESENT', '50000000-0000-0000-0000-000000000001', NULL),
-    ('40000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000001', CURRENT_DATE - 3, 1, 'PRESENT', '50000000-0000-0000-0000-000000000001', NULL),
-    ('40000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000001', CURRENT_DATE - 2, 1, 'ABSENT', '50000000-0000-0000-0000-000000000001', NULL),
-    ('40000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000001', CURRENT_DATE - 1, 1, 'PRESENT', '50000000-0000-0000-0000-000000000001', NULL),
+        -- Diya Menon (91.2% avg, 0 consecutive absences)
+        ('40000000-0000-0000-0000-000000000002', '60000000-0000-0000-0000-000000000001', 1, '50000000-0000-0000-0000-000000000001', 11, ARRAY[-6]::int[]),
+        ('40000000-0000-0000-0000-000000000002', '60000000-0000-0000-0000-000000000002', 2, '50000000-0000-0000-0000-000000000002', 12, ARRAY[-7]::int[]),
+        ('40000000-0000-0000-0000-000000000002', '60000000-0000-0000-0000-000000000003', 3, '50000000-0000-0000-0000-000000000003', 11, ARRAY[-5]::int[]),
 
-    -- Diya Menon (strong attendance across courses)
-    ('40000000-0000-0000-0000-000000000002', '60000000-0000-0000-0000-000000000002', CURRENT_DATE - 5, 2, 'PRESENT', '50000000-0000-0000-0000-000000000002', NULL),
-    ('40000000-0000-0000-0000-000000000002', '60000000-0000-0000-0000-000000000002', CURRENT_DATE - 4, 2, 'PRESENT', '50000000-0000-0000-0000-000000000002', NULL),
-    ('40000000-0000-0000-0000-000000000002', '60000000-0000-0000-0000-000000000002', CURRENT_DATE - 3, 2, 'PRESENT', '50000000-0000-0000-0000-000000000002', NULL),
-    ('40000000-0000-0000-0000-000000000002', '60000000-0000-0000-0000-000000000002', CURRENT_DATE - 2, 2, 'PRESENT', '50000000-0000-0000-0000-000000000002', NULL),
-    ('40000000-0000-0000-0000-000000000002', '60000000-0000-0000-0000-000000000002', CURRENT_DATE - 1, 2, 'PRESENT', '50000000-0000-0000-0000-000000000002', NULL);
+        -- Rohan Shetty (66.0% avg, 4 consecutive absences)
+        ('40000000-0000-0000-0000-000000000003', '60000000-0000-0000-0000-000000000001', 1, '50000000-0000-0000-0000-000000000001', 7,  ARRAY[-5, -3]::int[]),
+        ('40000000-0000-0000-0000-000000000003', '60000000-0000-0000-0000-000000000002', 2, '50000000-0000-0000-0000-000000000002', 10, ARRAY[-4, -3, -2, -1]::int[]),
+        ('40000000-0000-0000-0000-000000000003', '60000000-0000-0000-0000-000000000003', 3, '50000000-0000-0000-0000-000000000003', 9,  ARRAY[-7, -5, -3]::int[]),
+
+        -- Ananya Sharma (74.0% avg, 2 consecutive absences)
+        ('40000000-0000-0000-0000-000000000004', '60000000-0000-0000-0000-000000000001', 1, '50000000-0000-0000-0000-000000000001', 9,  ARRAY[-6, -3]::int[]),
+        ('40000000-0000-0000-0000-000000000004', '60000000-0000-0000-0000-000000000002', 2, '50000000-0000-0000-0000-000000000002', 11, ARRAY[-6, -2, -1]::int[]),
+        ('40000000-0000-0000-0000-000000000004', '60000000-0000-0000-0000-000000000003', 3, '50000000-0000-0000-0000-000000000003', 7,  ARRAY[-5, -3]::int[]),
+
+        -- Karthik Kamath (86.5% avg, 0 consecutive absences)
+        ('40000000-0000-0000-0000-000000000005', '60000000-0000-0000-0000-000000000001', 1, '50000000-0000-0000-0000-000000000001', 8,  ARRAY[-5]::int[]),
+        ('40000000-0000-0000-0000-000000000005', '60000000-0000-0000-0000-000000000002', 2, '50000000-0000-0000-0000-000000000002', 13, ARRAY[-9, -4]::int[]),
+        ('40000000-0000-0000-0000-000000000005', '60000000-0000-0000-0000-000000000003', 3, '50000000-0000-0000-0000-000000000003', 8,  ARRAY[-4]::int[]),
+
+        -- Neha Verma (78.0% avg, 1 consecutive absence)
+        ('40000000-0000-0000-0000-000000000006', '60000000-0000-0000-0000-000000000001', 1, '50000000-0000-0000-0000-000000000001', 9,  ARRAY[-6, -3]::int[]),
+        ('40000000-0000-0000-0000-000000000006', '60000000-0000-0000-0000-000000000002', 2, '50000000-0000-0000-0000-000000000002', 14, ARRAY[-10, -5, -1]::int[]),
+        ('40000000-0000-0000-0000-000000000006', '60000000-0000-0000-0000-000000000003', 3, '50000000-0000-0000-0000-000000000003', 9,  ARRAY[-7, -4]::int[])
+) AS cfg(student_id, course_id, period_no, fac_id, total_sessions, absent_offsets)
+CROSS JOIN LATERAL generate_series(1, cfg.total_sessions) AS gs(n);
 
 -- -----------------------------------------------------------------------------
 -- 10. TIMETABLE (Full Mon-Fri CSE Sem 5 Sec A, featuring rich FRIDAY schedule)
@@ -194,7 +279,7 @@ VALUES
     ('60000000-0000-0000-0000-000000000002', '50000000-0000-0000-0000-000000000002', 'THURSDAY', 3, '11:15', '12:10', 'LH-301', 5, 'A'),
     ('60000000-0000-0000-0000-000000000003', '50000000-0000-0000-0000-000000000003', 'THURSDAY', 4, '14:00', '14:55', 'LH-302', 5, 'A'),
 
-    -- FRIDAY (All 3 subjects scheduled cleanly with free periods for smart substitution)
+    -- FRIDAY
     ('60000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000001', 'FRIDAY', 1, '09:00', '09:55', 'LH-301', 5, 'A'),
     ('60000000-0000-0000-0000-000000000002', '50000000-0000-0000-0000-000000000002', 'FRIDAY', 2, '10:00', '10:55', 'CN-LAB-1', 5, 'A'),
     ('60000000-0000-0000-0000-000000000003', '50000000-0000-0000-0000-000000000003', 'FRIDAY', 3, '11:15', '12:10', 'LH-302', 5, 'A'),
@@ -219,7 +304,11 @@ INSERT INTO student_behavior_logs (student_id, course_id, logged_by, sentiment, 
 VALUES
     ('40000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000002', '50000000-0000-0000-0000-000000000002', 'CONCERN', 'Attendance & Lab Focus', 'Missed 3 consecutive Computer Networks sessions and scored 22/50 in VLSM lab. Needs parent-faculty mentorship sync.', NOW() - INTERVAL '3 hours'),
     ('40000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000001', 'NEUTRAL', 'Project Collaboration', 'Participated in Scrum standup, needs reminder on upcoming COCOMO estimation deadline.', NOW() - INTERVAL '2 days'),
-    ('40000000-0000-0000-0000-000000000002', '60000000-0000-0000-0000-000000000003', '50000000-0000-0000-0000-000000000003', 'POSITIVE', 'Peer Leadership', 'Assisted peers in DFA minimization workshop and submitted CNF derivation early.', NOW() - INTERVAL '1 day');
+    ('40000000-0000-0000-0000-000000000002', '60000000-0000-0000-0000-000000000003', '50000000-0000-0000-0000-000000000003', 'POSITIVE', 'Peer Leadership', 'Assisted peers in DFA minimization workshop and submitted CNF derivation early.', NOW() - INTERVAL '1 day'),
+    ('40000000-0000-0000-0000-000000000003', '60000000-0000-0000-0000-000000000002', '50000000-0000-0000-0000-000000000002', 'CONCERN', 'Attendance & Academic Risk', '4 consecutive absences in BCS502 and 19/50 in VLSM lab. Immediate counseling recommended.', NOW() - INTERVAL '4 hours'),
+    ('40000000-0000-0000-0000-000000000004', '60000000-0000-0000-0000-000000000002', '50000000-0000-0000-0000-000000000002', 'NEUTRAL', 'Attendance Watch', 'Attendance dipped to 74.0% after 2 consecutive absences; catching up on lab submissions.', NOW() - INTERVAL '1 day'),
+    ('40000000-0000-0000-0000-000000000005', '60000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000001', 'POSITIVE', 'Consistent Engagement', 'High sprint deliverable quality and regular lab attendance.', NOW() - INTERVAL '2 days'),
+    ('40000000-0000-0000-0000-000000000006', '60000000-0000-0000-0000-000000000003', '50000000-0000-0000-0000-000000000003', 'POSITIVE', 'Class Participation', 'Submitted CNF assignment ahead of schedule with neat derivations.', NOW() - INTERVAL '1 day');
 
 -- -----------------------------------------------------------------------------
 -- 13. SAMPLE PENDING & HISTORICAL AGENT APPROVALS + PARENT COMMUNICATIONS
@@ -231,7 +320,6 @@ INSERT INTO agent_approvals (
     status, reviewed_by, reviewed_at, review_note
 )
 VALUES
-    -- Pending Intervention Alert for Aarav Kulkarni (bilingual English + Kannada)
     (
         'a0000000-0000-0000-0000-000000000001',
         'INTERVENTION_AGENT',
@@ -253,8 +341,6 @@ VALUES
         NULL,
         NULL
     ),
-
-    -- Historical Approved Monthly Digest for Diya Menon (demonstrates audit history + parent ack flow)
     (
         'a0000000-0000-0000-0000-000000000002',
         'INTERVENTION_AGENT',
@@ -265,16 +351,37 @@ VALUES
         '40000000-0000-0000-0000-000000000002',
         NULL,
         NULL,
-        '["Aggregated 30-day attendance across BCS501, BCS502, BCS503: 93.3% average.", "Verified 100% on-time submission completion for Module 3 milestones.", "Included POSITIVE peer leadership remark from Prof. Sneha Deshmukh."]'::jsonb,
+        '["Aggregated 30-day attendance across BCS501, BCS502, BCS503: 91.2% average.", "Verified 100% on-time submission completion for Module 3 milestones.", "Included POSITIVE peer leadership remark from Prof. Sneha Deshmukh."]'::jsonb,
         0.970,
-        '{"attendance_avg": 93.3, "gpa": 9.18, "risk_level": "LOW"}'::jsonb,
-        'Dear Mrs. Meera Menon, here is Diya Menon''s monthly academic digest: 93.3% attendance across all core CSE subjects, 91%+ internal assessment average, and commendable peer leadership in Theory of Computation workshops.',
-        'Dear Mrs. Meera Menon, here is Diya Menon''s monthly academic digest: 93.3% attendance across all core CSE subjects, 91%+ internal assessment average, and commendable peer leadership in Theory of Computation workshops.',
+        '{"attendance_avg": 91.2, "gpa": 9.12, "risk_level": "LOW"}'::jsonb,
+        'Dear Mrs. Meera Menon, here is Diya Menon''s monthly academic digest: 91.2% attendance across all core CSE subjects, 92% internal assessment average, and commendable peer leadership in Theory of Computation workshops.',
+        'Dear Mrs. Meera Menon, here is Diya Menon''s monthly academic digest: 91.2% attendance across all core CSE subjects, 92% internal assessment average, and commendable peer leadership in Theory of Computation workshops.',
         'en',
         'APPROVED',
         '10000000-0000-0000-0000-000000000001',
         NOW() - INTERVAL '2 days',
         'Verified monthly progress metrics and dispatched to parent.'
+    ),
+    (
+        'a0000000-0000-0000-0000-000000000003',
+        'INTERVENTION_AGENT',
+        'INTERVENTION_ALERT',
+        'Critical Risk Alert: Rohan Shetty (66.0% Attendance & 4 Consecutive Absences)',
+        'ADMIN',
+        '10000000-0000-0000-0000-000000000001',
+        '40000000-0000-0000-0000-000000000003',
+        '50000000-0000-0000-0000-000000000002',
+        '60000000-0000-0000-0000-000000000002',
+        '["Detected overall attendance at 66.0% and BCS502 attendance at 60.0% (< 75% threshold).", "Detected 4 consecutive ABSENT entries in Computer Networks (BCS502).", "Observed low VLSM lab score (19/50 = 38%) and CGPA 6.68.", "Selected Kannada (kn) bilingual outreach based on student parent preference."]'::jsonb,
+        0.970,
+        '{"attendance_pct": 60.0, "consecutive_absences": 4, "internal_score": 38.0, "risk_level": "CRITICAL", "course_code": "BCS502"}'::jsonb,
+        'Dear Mr. Prakash Shetty, urgent academic alert for Rohan Shetty (4AL23CS028): overall attendance has dropped to 66.0% with 4 consecutive absences in Computer Networks (BCS502) and 38% lab score. Please connect with Dr. Vikramaditya Nair for immediate support.',
+        'ಆತ್ಮೀಯ ಶ್ರೀ ಪ್ರಕಾಶ್ ಶೆಟ್ಟಿ ಅವರಿಗೆ, ರೋಹನ್ ಶೆಟ್ಟಿ (4AL23CS028) ಕುರಿತು ತುರ್ತು ಶೈಕ್ಷಣಿಕ ಸೂಚನೆ. ಅವರ ಒಟ್ಟಾರೆ ಹಾಜರಾತಿ 66.0% ಕ್ಕೆ ಇಳಿದಿದ್ದು, ಕಂಪ್ಯೂಟರ್ ನೆಟ್‌ವರ್ಕ್ಸ್ (BCS502) ತರಗತಿಗಳಿಗೆ ಸತತ 4 ಗೈರುಹಾಜರಿಗಳಿವೆ. ತಕ್ಷಣದ ಮಾರ್ಗದರ್ಶನಕ್ಕಾಗಿ ದಯವಿಟ್ಟು ಡಾ. ವಿಕ್ರಮಾದಿತ್ಯ ನಾಯರ್ ಅವರನ್ನು ಸಂಪರ್ಕಿಸಿ.',
+        'kn',
+        'PENDING_APPROVAL',
+        NULL,
+        NULL,
+        NULL
     );
 
 INSERT INTO parent_communications (
@@ -283,7 +390,6 @@ INSERT INTO parent_communications (
     ack_token, status, sent_at, acknowledged_at, parent_feedback_note, callback_requested
 )
 VALUES
-    -- Staged communication linked to Aarav's pending approval (becomes SENT upon Admin approval)
     (
         'b0000000-0000-0000-0000-000000000001',
         '40000000-0000-0000-0000-000000000001',
@@ -302,7 +408,6 @@ VALUES
         NULL,
         FALSE
     ),
-    -- Historical SENT & ACKNOWLEDGED communication for Diya Menon
     (
         'b0000000-0000-0000-0000-000000000002',
         '40000000-0000-0000-0000-000000000002',
@@ -310,8 +415,8 @@ VALUES
         'MONTHLY_DIGEST',
         'WHATSAPP',
         'en',
-        'Dear Mrs. Meera Menon, here is Diya Menon''s monthly academic digest: 93.3% attendance across all core CSE subjects, 91%+ internal assessment average, and commendable peer leadership in Theory of Computation workshops.',
-        'Dear Mrs. Meera Menon, here is Diya Menon''s monthly academic digest: 93.3% attendance across all core CSE subjects, 91%+ internal assessment average, and commendable peer leadership in Theory of Computation workshops.',
+        'Dear Mrs. Meera Menon, here is Diya Menon''s monthly academic digest: 91.2% attendance across all core CSE subjects, 92% internal assessment average, and commendable peer leadership in Theory of Computation workshops.',
+        'Dear Mrs. Meera Menon, here is Diya Menon''s monthly academic digest: 91.2% attendance across all core CSE subjects, 92% internal assessment average, and commendable peer leadership in Theory of Computation workshops.',
         '+91-94480-77102',
         'meera.menon@example.com',
         'demo-ack-token-diya',
@@ -319,6 +424,24 @@ VALUES
         NOW() - INTERVAL '2 days',
         NOW() - INTERVAL '1 day 18 hours',
         'Thank you for the update! Very happy to see Diya mentoring classmates.',
+        FALSE
+    ),
+    (
+        'b0000000-0000-0000-0000-000000000003',
+        '40000000-0000-0000-0000-000000000003',
+        'a0000000-0000-0000-0000-000000000003',
+        'INTERVENTION_ALERT',
+        'WHATSAPP',
+        'kn',
+        'Dear Mr. Prakash Shetty, urgent academic alert for Rohan Shetty (4AL23CS028): overall attendance has dropped to 66.0% with 4 consecutive absences in Computer Networks (BCS502) and 38% lab score. Please connect with Dr. Vikramaditya Nair for immediate support.',
+        'ಆತ್ಮೀಯ ಶ್ರೀ ಪ್ರಕಾಶ್ ಶೆಟ್ಟಿ ಅವರಿಗೆ, ರೋಹನ್ ಶೆಟ್ಟಿ (4AL23CS028) ಕುರಿತು ತುರ್ತು ಶೈಕ್ಷಣಿಕ ಸೂಚನೆ. ಅವರ ಒಟ್ಟಾರೆ ಹಾಜರಾತಿ 66.0% ಕ್ಕೆ ಇಳಿದಿದ್ದು, ಕಂಪ್ಯೂಟರ್ ನೆಟ್‌ವರ್ಕ್ಸ್ (BCS502) ತರಗತಿಗಳಿಗೆ ಸತತ 4 ಗೈರುಹಾಜರಿಗಳಿವೆ. ತಕ್ಷಣದ ಮಾರ್ಗದರ್ಶನಕ್ಕಾಗಿ ದಯವಿಟ್ಟು ಡಾ. ವಿಕ್ರಮಾದಿತ್ಯ ನಾಯರ್ ಅವರನ್ನು ಸಂಪರ್ಕಿಸಿ.',
+        '+91-94480-77103',
+        'prakash.shetty@example.com',
+        'demo-ack-token-rohan',
+        'STAGED',
+        NULL,
+        NULL,
+        NULL,
         FALSE
     );
 

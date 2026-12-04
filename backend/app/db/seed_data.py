@@ -15,6 +15,32 @@ def _date_offset(days: int) -> str:
     return (date.today() + timedelta(days=days)).isoformat()
 
 
+def _build_course_attendance(
+    student_id: str,
+    course_id: str,
+    period_number: int,
+    faculty_id: str,
+    total_sessions: int,
+    absent_offsets: set[int],
+    remarks_map: dict[int, str] | None = None,
+) -> list[tuple[str, str, str, int, str, str, str | None]]:
+    """Build deterministic attendance rows ordered oldest (-total_sessions) to newest (-1)."""
+    rows: list[tuple[str, str, str, int, str, str, str | None]] = []
+    remarks_map = remarks_map or {}
+    for offset in range(-total_sessions, 0):
+        status = "ABSENT" if offset in absent_offsets else "PRESENT"
+        rows.append((
+            student_id,
+            course_id,
+            _date_offset(offset),
+            period_number,
+            status,
+            faculty_id,
+            remarks_map.get(offset),
+        ))
+    return rows
+
+
 def seed_sqlite_db(conn: sqlite3.Connection) -> None:
     cur = conn.cursor()
     existing = cur.execute("SELECT COUNT(*) FROM users").fetchone()[0]
@@ -23,7 +49,7 @@ def seed_sqlite_db(conn: sqlite3.Connection) -> None:
 
     now = datetime.now(timezone.utc)
 
-    # 1. Users (1 Admin, 3 Faculty, 2 Students; Parents do NOT have logins)
+    # 1. Users (1 Admin, 3 Faculty, 6 Students; Parents do NOT have logins)
     users = [
         ("10000000-0000-0000-0000-000000000001", "admin@alvas.edu.in", DEMO_FIXED_HASH, "Dr. Kavitha Rao", "ADMIN", "en", None, "+91-98450-11001"),
         ("20000000-0000-0000-0000-000000000001", "rajeshwari.hegde@alvas.edu.in", DEMO_FIXED_HASH, "Prof. Rajeshwari Hegde", "FACULTY", "kn", None, "+91-98450-22001"),
@@ -31,6 +57,10 @@ def seed_sqlite_db(conn: sqlite3.Connection) -> None:
         ("20000000-0000-0000-0000-000000000003", "sneha.deshmukh@alvas.edu.in", DEMO_FIXED_HASH, "Prof. Sneha Deshmukh", "FACULTY", "hi", None, "+91-98450-22003"),
         ("30000000-0000-0000-0000-000000000001", "aarav.kulkarni@alvas.edu.in", DEMO_FIXED_HASH, "Aarav Kulkarni", "STUDENT", "kn", None, "+91-99001-33001"),
         ("30000000-0000-0000-0000-000000000002", "diya.menon@alvas.edu.in", DEMO_FIXED_HASH, "Diya Menon", "STUDENT", "en", None, "+91-99001-33002"),
+        ("30000000-0000-0000-0000-000000000003", "rohan.shetty@alvas.edu.in", DEMO_FIXED_HASH, "Rohan Shetty", "STUDENT", "kn", None, "+91-99001-33003"),
+        ("30000000-0000-0000-0000-000000000004", "ananya.sharma@alvas.edu.in", DEMO_FIXED_HASH, "Ananya Sharma", "STUDENT", "hi", None, "+91-99001-33004"),
+        ("30000000-0000-0000-0000-000000000005", "karthik.kamath@alvas.edu.in", DEMO_FIXED_HASH, "Karthik Kamath", "STUDENT", "kn", None, "+91-99001-33005"),
+        ("30000000-0000-0000-0000-000000000006", "neha.verma@alvas.edu.in", DEMO_FIXED_HASH, "Neha Verma", "STUDENT", "hi", None, "+91-99001-33006"),
     ]
     cur.executemany(
         """
@@ -40,10 +70,14 @@ def seed_sqlite_db(conn: sqlite3.Connection) -> None:
         users,
     )
 
-    # 2. Students
+    # 2. Students (6 CSE Semester 5 Section A students)
     students = [
-        ("40000000-0000-0000-0000-000000000001", "30000000-0000-0000-0000-000000000001", "4AL23CS001", "2005-05-14", "Computer Science & Engineering", 5, "A", "Suresh Kulkarni", "+91-94480-77101", "suresh.kulkarni@example.com", 6.42, "HIGH"),
-        ("40000000-0000-0000-0000-000000000002", "30000000-0000-0000-0000-000000000002", "4AL23CS014", "2005-08-22", "Computer Science & Engineering", 5, "A", "Meera Menon", "+91-94480-77102", "meera.menon@example.com", 9.18, "LOW"),
+        ("40000000-0000-0000-0000-000000000001", "30000000-0000-0000-0000-000000000001", "4AL23CS001", "2005-08-14", "Computer Science & Engineering", 5, "A", "Suresh Kulkarni", "+91-94480-77101", "suresh.kulkarni@example.com", 7.15, "HIGH"),
+        ("40000000-0000-0000-0000-000000000002", "30000000-0000-0000-0000-000000000002", "4AL23CS014", "2005-11-02", "Computer Science & Engineering", 5, "A", "Meera Menon", "+91-94480-77102", "meera.menon@example.com", 9.12, "LOW"),
+        ("40000000-0000-0000-0000-000000000003", "30000000-0000-0000-0000-000000000003", "4AL23CS028", "2005-03-19", "Computer Science & Engineering", 5, "A", "Prakash Shetty", "+91-94480-77103", "prakash.shetty@example.com", 6.68, "CRITICAL"),
+        ("40000000-0000-0000-0000-000000000004", "30000000-0000-0000-0000-000000000004", "4AL23CS035", "2005-06-27", "Computer Science & Engineering", 5, "A", "Rajesh Sharma", "+91-94480-77104", "rajesh.sharma@example.com", 7.85, "MODERATE"),
+        ("40000000-0000-0000-0000-000000000005", "30000000-0000-0000-0000-000000000005", "4AL23CS042", "2005-01-11", "Computer Science & Engineering", 5, "A", "Dinesh Kamath", "+91-94480-77105", "dinesh.kamath@example.com", 8.64, "LOW"),
+        ("40000000-0000-0000-0000-000000000006", "30000000-0000-0000-0000-000000000006", "4AL23CS055", "2005-09-08", "Computer Science & Engineering", 5, "A", "Sunita Verma", "+91-94480-77106", "sunita.verma@example.com", 8.10, "LOW"),
     ]
     cur.executemany(
         """
@@ -81,14 +115,32 @@ def seed_sqlite_db(conn: sqlite3.Connection) -> None:
         courses,
     )
 
-    # 5. Enrollments
+    # 5. Enrollments (All 6 students across BCS501, BCS502, BCS503)
     enrollments = [
-        ("70000000-0000-0000-0000-000000000001", "40000000-0000-0000-0000-000000000001", "60000000-0000-0000-0000-000000000001", 50.0, 68.0, 80.0, "ACTIVE"),
+        # Aarav Kulkarni (avg att = 72.5%, 3 consec abs in BCS502)
+        ("70000000-0000-0000-0000-000000000001", "40000000-0000-0000-0000-000000000001", "60000000-0000-0000-0000-000000000001", 50.0, 68.0, 87.5, "ACTIVE"),
         ("70000000-0000-0000-0000-000000000002", "40000000-0000-0000-0000-000000000001", "60000000-0000-0000-0000-000000000002", 33.33, 44.0, 70.0, "AT_RISK"),
-        ("70000000-0000-0000-0000-000000000003", "40000000-0000-0000-0000-000000000001", "60000000-0000-0000-0000-000000000003", 50.0, 72.0, 80.0, "ACTIVE"),
-        ("70000000-0000-0000-0000-000000000004", "40000000-0000-0000-0000-000000000002", "60000000-0000-0000-0000-000000000001", 100.0, 91.0, 90.0, "ACTIVE"),
-        ("70000000-0000-0000-0000-000000000005", "40000000-0000-0000-0000-000000000002", "60000000-0000-0000-0000-000000000002", 66.67, 89.0, 90.0, "ACTIVE"),
-        ("70000000-0000-0000-0000-000000000006", "40000000-0000-0000-0000-000000000002", "60000000-0000-0000-0000-000000000003", 100.0, 94.0, 100.0, "ACTIVE"),
+        ("70000000-0000-0000-0000-000000000003", "40000000-0000-0000-0000-000000000001", "60000000-0000-0000-0000-000000000003", 50.0, 72.0, 60.0, "AT_RISK"),
+        # Diya Menon (avg att = 91.2%, 0 consec abs)
+        ("70000000-0000-0000-0000-000000000004", "40000000-0000-0000-0000-000000000002", "60000000-0000-0000-0000-000000000001", 100.0, 92.0, 90.91, "ACTIVE"),
+        ("70000000-0000-0000-0000-000000000005", "40000000-0000-0000-0000-000000000002", "60000000-0000-0000-0000-000000000002", 66.67, 90.0, 91.67, "ACTIVE"),
+        ("70000000-0000-0000-0000-000000000006", "40000000-0000-0000-0000-000000000002", "60000000-0000-0000-0000-000000000003", 100.0, 94.0, 90.91, "ACTIVE"),
+        # Rohan Shetty (avg att = 66.0%, 4 consec abs in BCS502)
+        ("70000000-0000-0000-0000-000000000007", "40000000-0000-0000-0000-000000000003", "60000000-0000-0000-0000-000000000001", 50.0, 56.0, 71.43, "AT_RISK"),
+        ("70000000-0000-0000-0000-000000000008", "40000000-0000-0000-0000-000000000003", "60000000-0000-0000-0000-000000000002", 33.33, 38.0, 60.0, "AT_RISK"),
+        ("70000000-0000-0000-0000-000000000009", "40000000-0000-0000-0000-000000000003", "60000000-0000-0000-0000-000000000003", 50.0, 58.0, 66.67, "AT_RISK"),
+        # Ananya Sharma (avg att = 74.0%, 2 consec abs in BCS502)
+        ("70000000-0000-0000-0000-000000000010", "40000000-0000-0000-0000-000000000004", "60000000-0000-0000-0000-000000000001", 100.0, 76.0, 77.78, "ACTIVE"),
+        ("70000000-0000-0000-0000-000000000011", "40000000-0000-0000-0000-000000000004", "60000000-0000-0000-0000-000000000002", 33.33, 66.0, 72.73, "AT_RISK"),
+        ("70000000-0000-0000-0000-000000000012", "40000000-0000-0000-0000-000000000004", "60000000-0000-0000-0000-000000000003", 50.0, 78.0, 71.43, "AT_RISK"),
+        # Karthik Kamath (avg att = 86.5%, 0 consec abs)
+        ("70000000-0000-0000-0000-000000000013", "40000000-0000-0000-0000-000000000005", "60000000-0000-0000-0000-000000000001", 100.0, 88.0, 87.5, "ACTIVE"),
+        ("70000000-0000-0000-0000-000000000014", "40000000-0000-0000-0000-000000000005", "60000000-0000-0000-0000-000000000002", 66.67, 84.0, 84.62, "ACTIVE"),
+        ("70000000-0000-0000-0000-000000000015", "40000000-0000-0000-0000-000000000005", "60000000-0000-0000-0000-000000000003", 100.0, 86.0, 87.5, "ACTIVE"),
+        # Neha Verma (avg att = 78.0%, 1 consec abs in BCS502)
+        ("70000000-0000-0000-0000-000000000016", "40000000-0000-0000-0000-000000000006", "60000000-0000-0000-0000-000000000001", 50.0, 80.0, 77.78, "ACTIVE"),
+        ("70000000-0000-0000-0000-000000000017", "40000000-0000-0000-0000-000000000006", "60000000-0000-0000-0000-000000000002", 66.67, 78.0, 78.57, "ACTIVE"),
+        ("70000000-0000-0000-0000-000000000018", "40000000-0000-0000-0000-000000000006", "60000000-0000-0000-0000-000000000003", 100.0, 82.0, 77.78, "ACTIVE"),
     ]
     cur.executemany(
         """
@@ -133,8 +185,9 @@ def seed_sqlite_db(conn: sqlite3.Connection) -> None:
         assignments,
     )
 
-    # 8. Submissions
+    # 8. Submissions (42 entries: 6 students x 7 assignments)
     submissions = [
+        # Aarav Kulkarni
         ("91000000-0000-0000-0000-000000000001", "90000000-0000-0000-0000-000000000001", "40000000-0000-0000-0000-000000000001", "GRADED", 34.0, _iso(now - timedelta(days=6)), "Good use-case coverage; tighten non-functional SLAs.", None),
         ("91000000-0000-0000-0000-000000000002", "90000000-0000-0000-0000-000000000002", "40000000-0000-0000-0000-000000000001", "IN_PROGRESS", None, None, None, None),
         ("91000000-0000-0000-0000-000000000003", "90000000-0000-0000-0000-000000000003", "40000000-0000-0000-0000-000000000001", "GRADED", 22.0, _iso(now - timedelta(days=7)), "Subnet mask errors in VLAN-3; please attend remedial lab.", None),
@@ -143,6 +196,7 @@ def seed_sqlite_db(conn: sqlite3.Connection) -> None:
         ("91000000-0000-0000-0000-000000000006", "90000000-0000-0000-0000-000000000006", "40000000-0000-0000-0000-000000000001", "GRADED", 36.0, _iso(now - timedelta(days=5)), "Clear minimization steps.", None),
         ("91000000-0000-0000-0000-000000000007", "90000000-0000-0000-0000-000000000007", "40000000-0000-0000-0000-000000000001", "IN_PROGRESS", None, None, None, None),
 
+        # Diya Menon
         ("91000000-0000-0000-0000-000000000008", "90000000-0000-0000-0000-000000000001", "40000000-0000-0000-0000-000000000002", "GRADED", 46.0, _iso(now - timedelta(days=6)), "Exemplary SRS architecture.", None),
         ("91000000-0000-0000-0000-000000000009", "90000000-0000-0000-0000-000000000002", "40000000-0000-0000-0000-000000000002", "SUBMITTED", None, _iso(now - timedelta(days=1)), None, "https://submissions.alvas.edu.in/diya-cocomo"),
         ("91000000-0000-0000-0000-000000000010", "90000000-0000-0000-0000-000000000003", "40000000-0000-0000-0000-000000000002", "GRADED", 45.0, _iso(now - timedelta(days=7)), "Accurate VLSM allocation.", None),
@@ -150,6 +204,42 @@ def seed_sqlite_db(conn: sqlite3.Connection) -> None:
         ("91000000-0000-0000-0000-000000000012", "90000000-0000-0000-0000-000000000005", "40000000-0000-0000-0000-000000000002", "SUBMITTED", None, _iso(now - timedelta(hours=12)), None, "https://submissions.alvas.edu.in/diya-ns3"),
         ("91000000-0000-0000-0000-000000000013", "90000000-0000-0000-0000-000000000006", "40000000-0000-0000-0000-000000000002", "GRADED", 47.0, _iso(now - timedelta(days=5)), "Outstanding state table.", None),
         ("91000000-0000-0000-0000-000000000014", "90000000-0000-0000-0000-000000000007", "40000000-0000-0000-0000-000000000002", "SUBMITTED", None, _iso(now - timedelta(hours=6)), None, "https://submissions.alvas.edu.in/diya-cnf"),
+
+        # Rohan Shetty
+        ("91000000-0000-0000-0000-000000000015", "90000000-0000-0000-0000-000000000001", "40000000-0000-0000-0000-000000000003", "GRADED", 28.0, _iso(now - timedelta(days=6)), "Missing sequence diagram edge cases.", None),
+        ("91000000-0000-0000-0000-000000000016", "90000000-0000-0000-0000-000000000002", "40000000-0000-0000-0000-000000000003", "NOT_STARTED", None, None, None, None),
+        ("91000000-0000-0000-0000-000000000017", "90000000-0000-0000-0000-000000000003", "40000000-0000-0000-0000-000000000003", "GRADED", 19.0, _iso(now - timedelta(days=7)), "Incomplete subnet calculations; attend remedial lab.", None),
+        ("91000000-0000-0000-0000-000000000018", "90000000-0000-0000-0000-000000000004", "40000000-0000-0000-0000-000000000003", "NOT_STARTED", None, None, None, None),
+        ("91000000-0000-0000-0000-000000000019", "90000000-0000-0000-0000-000000000005", "40000000-0000-0000-0000-000000000003", "NOT_STARTED", None, None, None, None),
+        ("91000000-0000-0000-0000-000000000020", "90000000-0000-0000-0000-000000000006", "40000000-0000-0000-0000-000000000003", "GRADED", 29.0, _iso(now - timedelta(days=5)), "Needs revision on Myhill-Nerode equivalence classes.", None),
+        ("91000000-0000-0000-0000-000000000021", "90000000-0000-0000-0000-000000000007", "40000000-0000-0000-0000-000000000003", "NOT_STARTED", None, None, None, None),
+
+        # Ananya Sharma
+        ("91000000-0000-0000-0000-000000000022", "90000000-0000-0000-0000-000000000001", "40000000-0000-0000-0000-000000000004", "GRADED", 38.0, _iso(now - timedelta(days=6)), "Well-structured SRS requirements.", None),
+        ("91000000-0000-0000-0000-000000000023", "90000000-0000-0000-0000-000000000002", "40000000-0000-0000-0000-000000000004", "SUBMITTED", None, _iso(now - timedelta(days=1)), None, "https://submissions.alvas.edu.in/ananya-cocomo"),
+        ("91000000-0000-0000-0000-000000000024", "90000000-0000-0000-0000-000000000003", "40000000-0000-0000-0000-000000000004", "GRADED", 33.0, _iso(now - timedelta(days=7)), "Check CIDR block boundaries for Lab-2.", None),
+        ("91000000-0000-0000-0000-000000000025", "90000000-0000-0000-0000-000000000004", "40000000-0000-0000-0000-000000000004", "IN_PROGRESS", None, None, None, None),
+        ("91000000-0000-0000-0000-000000000026", "90000000-0000-0000-0000-000000000005", "40000000-0000-0000-0000-000000000004", "NOT_STARTED", None, None, None, None),
+        ("91000000-0000-0000-0000-000000000027", "90000000-0000-0000-0000-000000000006", "40000000-0000-0000-0000-000000000004", "GRADED", 39.0, _iso(now - timedelta(days=5)), "Good transition table minimization.", None),
+        ("91000000-0000-0000-0000-000000000028", "90000000-0000-0000-0000-000000000007", "40000000-0000-0000-0000-000000000004", "IN_PROGRESS", None, None, None, None),
+
+        # Karthik Kamath
+        ("91000000-0000-0000-0000-000000000029", "90000000-0000-0000-0000-000000000001", "40000000-0000-0000-0000-000000000005", "GRADED", 44.0, _iso(now - timedelta(days=6)), "Strong traceability matrix.", None),
+        ("91000000-0000-0000-0000-000000000030", "90000000-0000-0000-0000-000000000002", "40000000-0000-0000-0000-000000000005", "SUBMITTED", None, _iso(now - timedelta(days=1)), None, "https://submissions.alvas.edu.in/karthik-cocomo"),
+        ("91000000-0000-0000-0000-000000000031", "90000000-0000-0000-0000-000000000003", "40000000-0000-0000-0000-000000000005", "GRADED", 42.0, _iso(now - timedelta(days=7)), "Clean subnet allocation.", None),
+        ("91000000-0000-0000-0000-000000000032", "90000000-0000-0000-0000-000000000004", "40000000-0000-0000-0000-000000000005", "SUBMITTED", None, _iso(now - timedelta(hours=8)), None, "https://submissions.alvas.edu.in/karthik-wireshark"),
+        ("91000000-0000-0000-0000-000000000033", "90000000-0000-0000-0000-000000000005", "40000000-0000-0000-0000-000000000005", "IN_PROGRESS", None, None, None, None),
+        ("91000000-0000-0000-0000-000000000034", "90000000-0000-0000-0000-000000000006", "40000000-0000-0000-0000-000000000005", "GRADED", 43.0, _iso(now - timedelta(days=5)), "Solid DFA proof.", None),
+        ("91000000-0000-0000-0000-000000000035", "90000000-0000-0000-0000-000000000007", "40000000-0000-0000-0000-000000000005", "SUBMITTED", None, _iso(now - timedelta(hours=4)), None, "https://submissions.alvas.edu.in/karthik-cnf"),
+
+        # Neha Verma
+        ("91000000-0000-0000-0000-000000000036", "90000000-0000-0000-0000-000000000001", "40000000-0000-0000-0000-000000000006", "GRADED", 40.0, _iso(now - timedelta(days=6)), "Thorough use-case specifications.", None),
+        ("91000000-0000-0000-0000-000000000037", "90000000-0000-0000-0000-000000000002", "40000000-0000-0000-0000-000000000006", "IN_PROGRESS", None, None, None, None),
+        ("91000000-0000-0000-0000-000000000038", "90000000-0000-0000-0000-000000000003", "40000000-0000-0000-0000-000000000006", "GRADED", 39.0, _iso(now - timedelta(days=7)), "Good VLSM partitioning.", None),
+        ("91000000-0000-0000-0000-000000000039", "90000000-0000-0000-0000-000000000004", "40000000-0000-0000-0000-000000000006", "NOT_STARTED", None, None, None, None),
+        ("91000000-0000-0000-0000-000000000040", "90000000-0000-0000-0000-000000000005", "40000000-0000-0000-0000-000000000006", "SUBMITTED", None, _iso(now - timedelta(hours=10)), None, "https://submissions.alvas.edu.in/neha-ns3"),
+        ("91000000-0000-0000-0000-000000000041", "90000000-0000-0000-0000-000000000006", "40000000-0000-0000-0000-000000000006", "GRADED", 41.0, _iso(now - timedelta(days=5)), "Very clear regex reduction.", None),
+        ("91000000-0000-0000-0000-000000000042", "90000000-0000-0000-0000-000000000007", "40000000-0000-0000-0000-000000000006", "SUBMITTED", None, _iso(now - timedelta(hours=5)), None, "https://submissions.alvas.edu.in/neha-cnf"),
     ]
     cur.executemany(
         """
@@ -159,45 +249,51 @@ def seed_sqlite_db(conn: sqlite3.Connection) -> None:
         submissions,
     )
 
-    # 9. Attendance
+    # 9. Attendance (Consistent course percentages & exact consecutive absences for all 6 students)
+    c1, c2, c3 = "60000000-0000-0000-0000-000000000001", "60000000-0000-0000-0000-000000000002", "60000000-0000-0000-0000-000000000003"
+    f1, f2, f3 = "50000000-0000-0000-0000-000000000001", "50000000-0000-0000-0000-000000000002", "50000000-0000-0000-0000-000000000003"
     attendance_rows = [
-        # Aarav BCS502: 7 PRESENT, 3 consecutive ABSENT -> 70%
-        ("40000000-0000-0000-0000-000000000001", "60000000-0000-0000-0000-000000000002", _date_offset(-14), 2, "PRESENT", "50000000-0000-0000-0000-000000000002", None),
-        ("40000000-0000-0000-0000-000000000001", "60000000-0000-0000-0000-000000000002", _date_offset(-12), 2, "PRESENT", "50000000-0000-0000-0000-000000000002", None),
-        ("40000000-0000-0000-0000-000000000001", "60000000-0000-0000-0000-000000000002", _date_offset(-10), 2, "PRESENT", "50000000-0000-0000-0000-000000000002", None),
-        ("40000000-0000-0000-0000-000000000001", "60000000-0000-0000-0000-000000000002", _date_offset(-9), 2, "PRESENT", "50000000-0000-0000-0000-000000000002", None),
-        ("40000000-0000-0000-0000-000000000001", "60000000-0000-0000-0000-000000000002", _date_offset(-7), 2, "PRESENT", "50000000-0000-0000-0000-000000000002", None),
-        ("40000000-0000-0000-0000-000000000001", "60000000-0000-0000-0000-000000000002", _date_offset(-5), 2, "PRESENT", "50000000-0000-0000-0000-000000000002", None),
-        ("40000000-0000-0000-0000-000000000001", "60000000-0000-0000-0000-000000000002", _date_offset(-4), 2, "PRESENT", "50000000-0000-0000-0000-000000000002", None),
-        ("40000000-0000-0000-0000-000000000001", "60000000-0000-0000-0000-000000000002", _date_offset(-3), 2, "ABSENT", "50000000-0000-0000-0000-000000000002", "Uninformed absence"),
-        ("40000000-0000-0000-0000-000000000001", "60000000-0000-0000-0000-000000000002", _date_offset(-2), 2, "ABSENT", "50000000-0000-0000-0000-000000000002", "Missed lab tutorial"),
-        ("40000000-0000-0000-0000-000000000001", "60000000-0000-0000-0000-000000000002", _date_offset(-1), 2, "ABSENT", "50000000-0000-0000-0000-000000000002", "3rd consecutive absence"),
+        # 1. Aarav Kulkarni (72.5% avg, 3 consecutive absences in BCS502)
+        *_build_course_attendance("40000000-0000-0000-0000-000000000001", c1, 1, f1, 8, {-4}),
+        *_build_course_attendance(
+            "40000000-0000-0000-0000-000000000001", c2, 2, f2, 10, {-3, -2, -1},
+            {-3: "Uninformed absence", -2: "Missed lab tutorial", -1: "3rd consecutive absence"},
+        ),
+        *_build_course_attendance("40000000-0000-0000-0000-000000000001", c3, 3, f3, 10, {-9, -7, -5, -3}),
 
-        # Aarav BCS501: 4 PRESENT, 1 ABSENT -> 80%
-        ("40000000-0000-0000-0000-000000000001", "60000000-0000-0000-0000-000000000001", _date_offset(-7), 1, "PRESENT", "50000000-0000-0000-0000-000000000001", None),
-        ("40000000-0000-0000-0000-000000000001", "60000000-0000-0000-0000-000000000001", _date_offset(-5), 1, "PRESENT", "50000000-0000-0000-0000-000000000001", None),
-        ("40000000-0000-0000-0000-000000000001", "60000000-0000-0000-0000-000000000001", _date_offset(-3), 1, "PRESENT", "50000000-0000-0000-0000-000000000001", None),
-        ("40000000-0000-0000-0000-000000000001", "60000000-0000-0000-0000-000000000001", _date_offset(-2), 1, "ABSENT", "50000000-0000-0000-0000-000000000001", None),
-        ("40000000-0000-0000-0000-000000000001", "60000000-0000-0000-0000-000000000001", _date_offset(-1), 1, "PRESENT", "50000000-0000-0000-0000-000000000001", None),
+        # 2. Diya Menon (91.2% avg, 0 consecutive absences)
+        *_build_course_attendance("40000000-0000-0000-0000-000000000002", c1, 1, f1, 11, {-6}),
+        *_build_course_attendance("40000000-0000-0000-0000-000000000002", c2, 2, f2, 12, {-7}),
+        *_build_course_attendance("40000000-0000-0000-0000-000000000002", c3, 3, f3, 11, {-5}),
 
-        # Aarav BCS503: 4 PRESENT, 1 ABSENT -> 80%
-        ("40000000-0000-0000-0000-000000000001", "60000000-0000-0000-0000-000000000003", _date_offset(-6), 3, "PRESENT", "50000000-0000-0000-0000-000000000003", None),
-        ("40000000-0000-0000-0000-000000000001", "60000000-0000-0000-0000-000000000003", _date_offset(-4), 3, "PRESENT", "50000000-0000-0000-0000-000000000003", None),
-        ("40000000-0000-0000-0000-000000000001", "60000000-0000-0000-0000-000000000003", _date_offset(-3), 3, "ABSENT", "50000000-0000-0000-0000-000000000003", None),
-        ("40000000-0000-0000-0000-000000000001", "60000000-0000-0000-0000-000000000003", _date_offset(-2), 3, "PRESENT", "50000000-0000-0000-0000-000000000003", None),
-        ("40000000-0000-0000-0000-000000000001", "60000000-0000-0000-0000-000000000003", _date_offset(-1), 3, "PRESENT", "50000000-0000-0000-0000-000000000003", None),
+        # 3. Rohan Shetty (66.0% avg, 4 consecutive absences in BCS502)
+        *_build_course_attendance("40000000-0000-0000-0000-000000000003", c1, 1, f1, 7, {-5, -3}),
+        *_build_course_attendance(
+            "40000000-0000-0000-0000-000000000003", c2, 2, f2, 10, {-4, -3, -2, -1},
+            {-4: "Uninformed absence", -3: "Missed CN lecture", -2: "Missed socket lab", -1: "4th consecutive absence"},
+        ),
+        *_build_course_attendance("40000000-0000-0000-0000-000000000003", c3, 3, f3, 9, {-7, -5, -3}),
 
-        # Diya Menon across all 3 courses
-        ("40000000-0000-0000-0000-000000000002", "60000000-0000-0000-0000-000000000001", _date_offset(-3), 1, "PRESENT", "50000000-0000-0000-0000-000000000001", None),
-        ("40000000-0000-0000-0000-000000000002", "60000000-0000-0000-0000-000000000001", _date_offset(-2), 1, "PRESENT", "50000000-0000-0000-0000-000000000001", None),
-        ("40000000-0000-0000-0000-000000000002", "60000000-0000-0000-0000-000000000001", _date_offset(-1), 1, "PRESENT", "50000000-0000-0000-0000-000000000001", None),
-        ("40000000-0000-0000-0000-000000000002", "60000000-0000-0000-0000-000000000002", _date_offset(-5), 2, "PRESENT", "50000000-0000-0000-0000-000000000002", None),
-        ("40000000-0000-0000-0000-000000000002", "60000000-0000-0000-0000-000000000002", _date_offset(-4), 2, "PRESENT", "50000000-0000-0000-0000-000000000002", None),
-        ("40000000-0000-0000-0000-000000000002", "60000000-0000-0000-0000-000000000002", _date_offset(-3), 2, "PRESENT", "50000000-0000-0000-0000-000000000002", None),
-        ("40000000-0000-0000-0000-000000000002", "60000000-0000-0000-0000-000000000002", _date_offset(-2), 2, "PRESENT", "50000000-0000-0000-0000-000000000002", None),
-        ("40000000-0000-0000-0000-000000000002", "60000000-0000-0000-0000-000000000002", _date_offset(-1), 2, "PRESENT", "50000000-0000-0000-0000-000000000002", None),
-        ("40000000-0000-0000-0000-000000000002", "60000000-0000-0000-0000-000000000003", _date_offset(-2), 3, "PRESENT", "50000000-0000-0000-0000-000000000003", None),
-        ("40000000-0000-0000-0000-000000000002", "60000000-0000-0000-0000-000000000003", _date_offset(-1), 3, "PRESENT", "50000000-0000-0000-0000-000000000003", None),
+        # 4. Ananya Sharma (74.0% avg, 2 consecutive absences in BCS502)
+        *_build_course_attendance("40000000-0000-0000-0000-000000000004", c1, 1, f1, 9, {-6, -3}),
+        *_build_course_attendance(
+            "40000000-0000-0000-0000-000000000004", c2, 2, f2, 11, {-6, -2, -1},
+            {-2: "Medical leave notice pending", -1: "2nd consecutive absence"},
+        ),
+        *_build_course_attendance("40000000-0000-0000-0000-000000000004", c3, 3, f3, 7, {-5, -3}),
+
+        # 5. Karthik Kamath (86.5% avg, 0 consecutive absences)
+        *_build_course_attendance("40000000-0000-0000-0000-000000000005", c1, 1, f1, 8, {-5}),
+        *_build_course_attendance("40000000-0000-0000-0000-000000000005", c2, 2, f2, 13, {-9, -4}),
+        *_build_course_attendance("40000000-0000-0000-0000-000000000005", c3, 3, f3, 8, {-4}),
+
+        # 6. Neha Verma (78.0% avg, 1 consecutive absence in BCS502)
+        *_build_course_attendance("40000000-0000-0000-0000-000000000006", c1, 1, f1, 9, {-6, -3}),
+        *_build_course_attendance(
+            "40000000-0000-0000-0000-000000000006", c2, 2, f2, 14, {-10, -5, -1},
+            {-1: "1st absence — family travel"},
+        ),
+        *_build_course_attendance("40000000-0000-0000-0000-000000000006", c3, 3, f3, 9, {-7, -4}),
     ]
     for idx, row in enumerate(attendance_rows, start=1):
         cur.execute(
@@ -262,6 +358,10 @@ def seed_sqlite_db(conn: sqlite3.Connection) -> None:
         ("95000000-0000-0000-0000-000000000001", "40000000-0000-0000-0000-000000000001", "60000000-0000-0000-0000-000000000002", "50000000-0000-0000-0000-000000000002", "CONCERN", "Attendance & Lab Focus", "Missed 3 consecutive Computer Networks sessions and scored 22/50 in VLSM lab. Needs parent-faculty mentorship sync.", _iso(now - timedelta(hours=3))),
         ("95000000-0000-0000-0000-000000000002", "40000000-0000-0000-0000-000000000001", "60000000-0000-0000-0000-000000000001", "50000000-0000-0000-0000-000000000001", "NEUTRAL", "Project Collaboration", "Participated in Scrum standup, needs reminder on upcoming COCOMO estimation deadline.", _iso(now - timedelta(days=2))),
         ("95000000-0000-0000-0000-000000000003", "40000000-0000-0000-0000-000000000002", "60000000-0000-0000-0000-000000000003", "50000000-0000-0000-0000-000000000003", "POSITIVE", "Peer Leadership", "Assisted peers in DFA minimization workshop and submitted CNF derivation early.", _iso(now - timedelta(days=1))),
+        ("95000000-0000-0000-0000-000000000004", "40000000-0000-0000-0000-000000000003", "60000000-0000-0000-0000-000000000002", "50000000-0000-0000-0000-000000000002", "CONCERN", "Attendance & Academic Risk", "4 consecutive absences in BCS502 and 19/50 in VLSM lab. Immediate counseling recommended.", _iso(now - timedelta(hours=4))),
+        ("95000000-0000-0000-0000-000000000005", "40000000-0000-0000-0000-000000000004", "60000000-0000-0000-0000-000000000002", "50000000-0000-0000-0000-000000000002", "NEUTRAL", "Attendance Watch", "Attendance dipped to 74.0% after 2 consecutive absences; catching up on lab submissions.", _iso(now - timedelta(days=1))),
+        ("95000000-0000-0000-0000-000000000006", "40000000-0000-0000-0000-000000000005", "60000000-0000-0000-0000-000000000001", "50000000-0000-0000-0000-000000000001", "POSITIVE", "Consistent Engagement", "High sprint deliverable quality and regular lab attendance.", _iso(now - timedelta(days=2))),
+        ("95000000-0000-0000-0000-000000000007", "40000000-0000-0000-0000-000000000006", "60000000-0000-0000-0000-000000000003", "50000000-0000-0000-0000-000000000003", "POSITIVE", "Class Participation", "Submitted CNF assignment ahead of schedule with neat derivations.", _iso(now - timedelta(days=1))),
     ]
     cur.executemany(
         """
@@ -283,8 +383,17 @@ def seed_sqlite_db(conn: sqlite3.Connection) -> None:
         "ಇಂದು ವಿಶೇಷ ಪರಿಹಾರ ತರಗತಿ ಏರ್ಪಡಿಸಲಾಗಿದೆ; ದಯವಿಟ್ಟು ಡಾ. ವಿಕ್ರಮಾದಿತ್ಯ ನಾಯರ್ ಅವರೊಂದಿಗೆ ಸಂಪರ್ಕಿಸಲು ಕೋರುತ್ತೇವೆ."
     )
     diya_msg_en = (
-        "Dear Mrs. Meera Menon, here is Diya Menon's monthly academic digest: 93.3% attendance across all core CSE subjects, "
-        "91%+ internal assessment average, and commendable peer leadership in Theory of Computation workshops."
+        "Dear Mrs. Meera Menon, here is Diya Menon's monthly academic digest: 91.2% attendance across all core CSE subjects, "
+        "92% internal assessment average, and commendable peer leadership in Theory of Computation workshops."
+    )
+    rohan_msg_en = (
+        "Dear Mr. Prakash Shetty, urgent academic alert for Rohan Shetty (4AL23CS028): overall attendance has dropped to 66.0% "
+        "with 4 consecutive absences in Computer Networks (BCS502) and 38% lab score. Please connect with Dr. Vikramaditya Nair for immediate support."
+    )
+    rohan_msg_kn = (
+        "ಆತ್ಮೀಯ ಶ್ರೀ ಪ್ರಕಾಶ್ ಶೆಟ್ಟಿ ಅವರಿಗೆ, ರೋಹನ್ ಶೆಟ್ಟಿ (4AL23CS028) ಕುರಿತು ತುರ್ತು ಶೈಕ್ಷಣಿಕ ಸೂಚನೆ. "
+        "ಅವರ ಒಟ್ಟಾರೆ ಹಾಜರಾತಿ 66.0% ಕ್ಕೆ ಇಳಿದಿದ್ದು, ಕಂಪ್ಯೂಟರ್ ನೆಟ್‌ವರ್ಕ್ಸ್ (BCS502) ತರಗತಿಗಳಿಗೆ ಸತತ 4 ಗೈರುಹಾಜರಿಗಳಿವೆ. "
+        "ತಕ್ಷಣದ ಮಾರ್ಗದರ್ಶನಕ್ಕಾಗಿ ದಯವಿಟ್ಟು ಡಾ. ವಿಕ್ರಮಾದಿತ್ಯ ನಾಯರ್ ಅವರನ್ನು ಸಂಪರ್ಕಿಸಿ."
     )
 
     approvals = [
@@ -328,12 +437,12 @@ def seed_sqlite_db(conn: sqlite3.Connection) -> None:
             None,
             None,
             json.dumps([
-                "Aggregated 30-day attendance across BCS501, BCS502, BCS503: 93.3% average.",
+                "Aggregated 30-day attendance across BCS501, BCS502, BCS503: 91.2% average.",
                 "Verified 100% on-time submission completion for Module 3 milestones.",
                 "Included POSITIVE peer leadership remark from Prof. Sneha Deshmukh.",
             ]),
             0.97,
-            json.dumps({"attendance_avg": 93.3, "gpa": 9.18, "risk_level": "LOW"}),
+            json.dumps({"attendance_avg": 91.2, "gpa": 9.12, "risk_level": "LOW"}),
             diya_msg_en,
             diya_msg_en,
             "en",
@@ -346,6 +455,34 @@ def seed_sqlite_db(conn: sqlite3.Connection) -> None:
                 {"timestamp": _iso(now - timedelta(days=2)), "event": "APPROVED_AND_SENT_BY_ADMIN"},
             ]),
             _iso(now - timedelta(days=2, hours=2)),
+        ),
+        (
+            "a0000000-0000-0000-0000-000000000003",
+            "INTERVENTION_AGENT",
+            "INTERVENTION_ALERT",
+            "Critical Risk Alert: Rohan Shetty (66.0% Attendance & 4 Consecutive Absences)",
+            "ADMIN",
+            "10000000-0000-0000-0000-000000000001",
+            "40000000-0000-0000-0000-000000000003",
+            "50000000-0000-0000-0000-000000000002",
+            "60000000-0000-0000-0000-000000000002",
+            json.dumps([
+                "Detected overall attendance at 66.0% and BCS502 attendance at 60.0% (< 75% threshold).",
+                "Detected 4 consecutive ABSENT entries in Computer Networks (BCS502).",
+                "Observed low VLSM lab score (19/50 = 38%) and CGPA 6.68.",
+                "Selected Kannada (kn) bilingual outreach based on student parent preference.",
+            ]),
+            0.97,
+            json.dumps({"attendance_pct": 60.0, "consecutive_absences": 4, "internal_score": 38.0, "risk_level": "CRITICAL", "course_code": "BCS502"}),
+            rohan_msg_en,
+            rohan_msg_kn,
+            "kn",
+            "PENDING_APPROVAL",
+            None,
+            None,
+            None,
+            json.dumps([{"timestamp": _iso(now - timedelta(hours=3)), "event": "STAGED_BY_INTERVENTION_AGENT"}]),
+            _iso(now - timedelta(hours=3)),
         ),
     ]
     cur.executemany(
@@ -364,6 +501,7 @@ def seed_sqlite_db(conn: sqlite3.Connection) -> None:
     parent_comms = [
         ("b0000000-0000-0000-0000-000000000001", "40000000-0000-0000-0000-000000000001", "a0000000-0000-0000-0000-000000000001", "INTERVENTION_ALERT", "WHATSAPP", "kn", aarav_msg_en, aarav_msg_kn, "+91-94480-77101", "suresh.kulkarni@example.com", "demo-ack-token-aarav", "STAGED", None, None, None, 0, _iso(now - timedelta(hours=2))),
         ("b0000000-0000-0000-0000-000000000002", "40000000-0000-0000-0000-000000000002", "a0000000-0000-0000-0000-000000000002", "MONTHLY_DIGEST", "WHATSAPP", "en", diya_msg_en, diya_msg_en, "+91-94480-77102", "meera.menon@example.com", "demo-ack-token-diya", "ACKNOWLEDGED", _iso(now - timedelta(days=2)), _iso(now - timedelta(days=1, hours=18)), "Thank you for the update! Very happy to see Diya mentoring classmates.", 0, _iso(now - timedelta(days=2))),
+        ("b0000000-0000-0000-0000-000000000003", "40000000-0000-0000-0000-000000000003", "a0000000-0000-0000-0000-000000000003", "INTERVENTION_ALERT", "WHATSAPP", "kn", rohan_msg_en, rohan_msg_kn, "+91-94480-77103", "prakash.shetty@example.com", "demo-ack-token-rohan", "STAGED", None, None, None, 0, _iso(now - timedelta(hours=3))),
     ]
     cur.executemany(
         """
@@ -379,9 +517,13 @@ def seed_sqlite_db(conn: sqlite3.Connection) -> None:
 
     # 14. Notifications & Audit Logs
     notifications = [
-        ("c0000000-0000-0000-0000-000000000001", "30000000-0000-0000-0000-000000000001", "Urgent: Wireshark Lab due in 18 hours", "TCP Congestion Control Wireshark Analysis (BCS502) is less than 48h from deadline.", "DEADLINE", "/student?tab=courses&course=60000000-0000-0000-0000-000000000002", 0, _iso(now - timedelta(hours=1))),
-        ("c0000000-0000-0000-0000-000000000002", "30000000-0000-0000-0000-000000000001", "Live Remedial Clinic Today", "Dr. Vikramaditya Nair scheduled a Computer Networks remedial session starting soon.", "LIVE_CLASS", "/student?tab=calendar", 0, _iso(now - timedelta(minutes=30))),
-        ("c0000000-0000-0000-0000-000000000003", "30000000-0000-0000-0000-000000000002", "Grade Posted: DFA Minimization", "Prof. Sneha Deshmukh graded your submission: 47/50.", "GRADE", "/student?tab=grades", 0, _iso(now - timedelta(days=1))),
+        ("c0000000-0000-0000-0000-000000000001", "30000000-0000-0000-0000-000000000001", "Urgent: Wireshark Lab due in 18 hours", "TCP Congestion Control Wireshark Analysis (BCS502) is less than 48h from deadline.", "DEADLINE", "/student?usn=4AL23CS001", 0, _iso(now - timedelta(hours=1))),
+        ("c0000000-0000-0000-0000-000000000002", "30000000-0000-0000-0000-000000000001", "Live Remedial Clinic Today", "Dr. Vikramaditya Nair scheduled a Computer Networks remedial session starting soon.", "LIVE_CLASS", "/student?usn=4AL23CS001", 0, _iso(now - timedelta(minutes=30))),
+        ("c0000000-0000-0000-0000-000000000003", "30000000-0000-0000-0000-000000000002", "Grade Posted: DFA Minimization", "Prof. Sneha Deshmukh graded your submission: 47/50.", "GRADE", "/student?usn=4AL23CS014", 0, _iso(now - timedelta(days=1))),
+        ("c0000000-0000-0000-0000-000000000004", "30000000-0000-0000-0000-000000000003", "Attendance Alert: 4 Consecutive Absences", "Your Computer Networks (BCS502) attendance is 60.0%. Please attend today's remedial clinic.", "ATTENDANCE", "/student?usn=4AL23CS028", 0, _iso(now - timedelta(hours=2))),
+        ("c0000000-0000-0000-0000-000000000005", "30000000-0000-0000-0000-000000000004", "Attendance Watch: 74.0% Overall", "You are 1% shy of the 75% institutional threshold. Complete your BCS502 Wireshark lab.", "DEADLINE", "/student?usn=4AL23CS035", 0, _iso(now - timedelta(hours=3))),
+        ("c0000000-0000-0000-0000-000000000006", "30000000-0000-0000-0000-000000000005", "Great Progress in BCS501 & BCS503", "All Module 3 milestones completed with 86.5% attendance.", "GRADE", "/student?usn=4AL23CS042", 0, _iso(now - timedelta(days=1))),
+        ("c0000000-0000-0000-0000-000000000007", "30000000-0000-0000-0000-000000000006", "Upcoming Deadline: Wireshark Lab", "TCP Congestion Control Wireshark Analysis is due in 18 hours.", "DEADLINE", "/student?usn=4AL23CS055", 0, _iso(now - timedelta(hours=4))),
     ]
     cur.executemany(
         """

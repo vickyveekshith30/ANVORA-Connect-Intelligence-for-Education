@@ -127,7 +127,7 @@ def test_faculty_post_assignment_syncs_student_calendar_and_deadline_sweep(clien
         },
     )
     assert post_res.status_code == 200
-    assert post_res.json()["enrolled_students_synced"] == 2
+    assert post_res.json()["enrolled_students_synced"] == 6
     assert post_res.json()["academic_sync_agent"]["deadline_sweep"]["flagged_below_50pct_count"] >= 1
 
     # Verify synced event appears in student calendar
@@ -144,7 +144,7 @@ def test_hitl_intervention_approval_and_passwordless_parent_ack(client: TestClie
     # Trigger monthly digest cron
     digest_res = client.post("/api/v1/cron/monthly-digest", headers=adm_headers)
     assert digest_res.status_code == 200
-    assert digest_res.json()["staged_digests"] == 2
+    assert digest_res.json()["staged_digests"] == 6
 
     # Approve the pre-seeded Aarav Kulkarni Kannada intervention alert
     approve_res = client.post(
@@ -234,18 +234,91 @@ def test_attendance_behavior_grade_triggers_and_admin_crud(client: TestClient):
         "/api/v1/admin/students",
         headers=adm_headers,
         json={
-            "full_name": "Rohan Shetty",
-            "email": "rohan.shetty@alvas.edu.in",
-            "usn": "4AL23CS042",
+            "full_name": "Vikas Hegde",
+            "email": "vikas.hegde@alvas.edu.in",
+            "usn": "4AL23CS099",
             "dob": "2005-09-10",
             "department": "Computer Science & Engineering",
             "semester": 5,
             "section": "A",
             "preferred_language": "hi",
-            "parent_name": "Prakash Shetty",
+            "parent_name": "Ramesh Hegde",
             "parent_phone": "+91-94480-88123",
-            "parent_email": "prakash.shetty@example.com",
+            "parent_email": "ramesh.hegde@example.com",
         },
     )
     assert new_st.status_code == 200
-    assert new_st.json()["student"]["usn"] == "4AL23CS042"
+    assert new_st.json()["student"]["usn"] == "4AL23CS099"
+
+
+def test_usn_login_email_fallback_and_6_student_roster(client: TestClient):
+    expected_students = [
+        ("4al23cs001", "4AL23CS001", "Aarav Kulkarni", "2005-08-14", "kn", 72.5, 3, 7.15, "HIGH"),
+        ("4AL23CS014", "4AL23CS014", "Diya Menon", "2005-11-02", "en", 91.2, 0, 9.12, "LOW"),
+        ("4al23cs028", "4AL23CS028", "Rohan Shetty", "2005-03-19", "kn", 66.0, 4, 6.68, "CRITICAL"),
+        ("4AL23CS035", "4AL23CS035", "Ananya Sharma", "2005-06-27", "hi", 74.0, 2, 7.85, "MODERATE"),
+        ("4al23cs042", "4AL23CS042", "Karthik Kamath", "2005-01-11", "kn", 86.5, 0, 8.64, "LOW"),
+        ("4AL23CS055", "4AL23CS055", "Neha Verma", "2005-09-08", "hi", 78.0, 1, 8.10, "LOW"),
+    ]
+
+    repo = repo_module.get_repository()
+
+    for login_id, usn, name, dob, lang, att_pct, consec_abs, gpa, risk in expected_students:
+        res = client.post("/api/v1/auth/login", json={"identifier": login_id, "password": "demo1234"})
+        assert res.status_code == 200, res.text
+        body = res.json()
+        assert body["role"] == "STUDENT"
+        assert body["usn"] == usn
+        assert body["full_name"] == name
+        assert body["redirect_to"] == f"/student?usn={usn}"
+
+        dash = client.get("/api/v1/student/dashboard", headers={"Authorization": f"Bearer {body['access_token']}"})
+        assert dash.status_code == 200
+        d = dash.json()
+        assert d["student"]["usn"] == usn
+        assert d["student"]["dob"] == dob
+        assert d["student"]["preferred_language"] == lang
+        assert d["student"]["gpa"] == pytest.approx(gpa)
+        assert d["student"]["risk_level"] == risk
+        assert d["summary"]["overall_attendance_pct"] == pytest.approx(att_pct)
+
+        telemetry = repo.get_student_telemetry(body["student_id"])
+        assert telemetry["max_consecutive_absences"] == consec_abs
+
+    # Wrong password rejected
+    bad = client.post("/api/v1/auth/login", json={"identifier": "4AL23CS001", "password": "wrong"})
+    assert bad.status_code == 401
+
+    # Email fallback for Faculty & Admin
+    fac_res = client.post(
+        "/api/v1/auth/login",
+        json={"identifier": "vikramaditya.nair@alvas.edu.in", "password": "demo1234"},
+    )
+    assert fac_res.status_code == 200
+    assert fac_res.json()["role"] == "FACULTY"
+    assert fac_res.json()["redirect_to"] == "/faculty"
+
+    adm_res = client.post(
+        "/api/v1/auth/login",
+        json={"identifier": "admin@alvas.edu.in", "password": "demo1234"},
+    )
+    assert adm_res.status_code == 200
+    assert adm_res.json()["role"] == "ADMIN"
+    assert adm_res.json()["redirect_to"] == "/admin"
+
+    # Faculty class drill-down displays all 6 students dynamically
+    cls_res = client.get(
+        "/api/v1/faculty/classes/60000000-0000-0000-0000-000000000002",
+        headers={"Authorization": f"Bearer {fac_res.json()['access_token']}"},
+    )
+    assert cls_res.status_code == 200
+    roster = cls_res.json()["roster"]
+    assert len(roster) == 6
+    assert [r["usn"] for r in roster] == [
+        "4AL23CS001",
+        "4AL23CS014",
+        "4AL23CS028",
+        "4AL23CS035",
+        "4AL23CS042",
+        "4AL23CS055",
+    ]

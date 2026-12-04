@@ -2,13 +2,14 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { apiRequest, clearAuthSession, getStoredToken, getStoredUser, saveAuthSession } from "./api";
-import type { AuthUser, UserRole } from "./types";
+import type { AuthLoginResponse, AuthUser, UserRole } from "./types";
 
 interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
+  loginWithIdentifier: (identifier: string, password: string) => Promise<AuthLoginResponse>;
   loginWithEmail: (email: string, password: string) => Promise<AuthUser>;
-  demoLogin: (role: UserRole, userId?: string) => Promise<AuthUser>;
+  demoLogin: (role: UserRole, userId?: string, usn?: string) => Promise<AuthLoginResponse>;
   logout: () => void;
   refreshUser: () => Promise<void>;
 }
@@ -46,26 +47,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     void refreshUser();
   }, [refreshUser]);
 
-  const loginWithEmail = useCallback(async (email: string, password: string) => {
-    const res = await apiRequest<{ access_token: string; user: AuthUser }>("/api/v1/auth/login", {
+  const loginWithIdentifier = useCallback(async (identifier: string, password: string) => {
+    const res = await apiRequest<AuthLoginResponse>("/api/v1/auth/login", {
       method: "POST",
       skipAuth: true,
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ identifier, password }),
     });
     saveAuthSession(res.access_token, res.user);
     setUser(res.user);
-    return res.user;
+    return res;
   }, []);
 
-  const demoLogin = useCallback(async (role: UserRole, userId?: string) => {
-    const res = await apiRequest<{ access_token: string; user: AuthUser }>("/api/v1/auth/demo-login", {
+  const loginWithEmail = useCallback(
+    async (email: string, password: string) => {
+      const res = await loginWithIdentifier(email, password);
+      return res.user;
+    },
+    [loginWithIdentifier]
+  );
+
+  const demoLogin = useCallback(async (role: UserRole, userId?: string, usn?: string) => {
+    const res = await apiRequest<AuthLoginResponse>("/api/v1/auth/demo-login", {
       method: "POST",
       skipAuth: true,
-      body: JSON.stringify({ role, user_id: userId }),
+      body: JSON.stringify({ role, user_id: userId, usn }),
     });
     saveAuthSession(res.access_token, res.user);
     setUser(res.user);
-    return res.user;
+    return res;
   }, []);
 
   const logout = useCallback(() => {
@@ -74,7 +83,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, loading, loginWithEmail, demoLogin, logout, refreshUser }}>
+    <AuthContext.Provider
+      value={{ user, loading, loginWithIdentifier, loginWithEmail, demoLogin, logout, refreshUser }}
+    >
       {children}
     </AuthContext.Provider>
   );

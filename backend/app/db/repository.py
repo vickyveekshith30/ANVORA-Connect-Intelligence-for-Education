@@ -311,6 +311,11 @@ class CampusRepository:
         with self._conn() as conn:
             conn.executescript(SQLITE_SCHEMA_SQL)
             seed_sqlite_db(conn)
+            # Upgrade stale 2-student local demo DBs automatically to the 6-student roster
+            st_count = conn.execute("SELECT COUNT(*) FROM students").fetchone()[0]
+            has_rohan = conn.execute("SELECT 1 FROM students WHERE usn = '4AL23CS028'").fetchone()
+            if st_count == 2 and not has_rohan:
+                self.reset_demo_db()
         self._initialized = True
 
     def reset_demo_db(self) -> None:
@@ -364,6 +369,22 @@ class CampusRepository:
             enriched["department"] = "Institutional Academic Operations"
         return enriched
 
+    def get_user_by_usn(self, usn: str) -> Optional[dict[str, Any]]:
+        self.ensure_initialized()
+        with self._conn() as conn:
+            row = conn.execute(
+                """
+                SELECT u.*
+                FROM students s
+                JOIN users u ON u.id = s.user_id
+                WHERE upper(s.usn) = upper(?)
+                """,
+                (usn.strip(),),
+            ).fetchone()
+            if not row:
+                return None
+            return self._enrich_user(conn, dict(row))
+
     def get_user_by_email(self, email: str) -> Optional[dict[str, Any]]:
         self.ensure_initialized()
         with self._conn() as conn:
@@ -380,10 +401,25 @@ class CampusRepository:
                 return None
             return self._enrich_user(conn, dict(row))
 
-    def get_demo_user_for_role(self, role: str, user_id: Optional[str] = None) -> Optional[dict[str, Any]]:
+    def get_demo_user_for_role(
+        self,
+        role: str,
+        user_id: Optional[str] = None,
+        usn: Optional[str] = None,
+    ) -> Optional[dict[str, Any]]:
         self.ensure_initialized()
         with self._conn() as conn:
-            if user_id:
+            if role == "STUDENT" and usn:
+                row = conn.execute(
+                    """
+                    SELECT u.*
+                    FROM students s
+                    JOIN users u ON u.id = s.user_id
+                    WHERE upper(s.usn) = upper(?) AND u.role = 'STUDENT'
+                    """,
+                    (usn.strip(),),
+                ).fetchone()
+            elif user_id:
                 row = conn.execute(
                     "SELECT * FROM users WHERE id = ? AND role = ?",
                     (user_id, role),

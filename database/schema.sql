@@ -17,8 +17,9 @@ DO $$ BEGIN
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 DO $$ BEGIN
-    CREATE TYPE risk_level_type AS ENUM ('LOW', 'MEDIUM', 'HIGH', 'CRITICAL');
+    CREATE TYPE risk_level_type AS ENUM ('LOW', 'MEDIUM', 'MODERATE', 'HIGH', 'CRITICAL');
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+ALTER TYPE risk_level_type ADD VALUE IF NOT EXISTS 'MODERATE';
 
 DO $$ BEGIN
     CREATE TYPE material_type AS ENUM ('NOTE', 'ACTIVITY', 'VIDEO', 'SLIDES');

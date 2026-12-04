@@ -2,6 +2,7 @@
 
 import React, { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { getStoredUsn } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { UserRole } from "@/lib/types";
 
@@ -18,13 +19,20 @@ export function RoleGuard({
   useEffect(() => {
     if (loading) return;
     if (!user) {
-      router.replace("/login");
+      const params = new URLSearchParams(window.location.search);
+      const usnParam = params.get("usn");
+      router.replace(usnParam ? `/login?usn=${encodeURIComponent(usnParam)}` : "/login");
       return;
     }
     if (user.role !== allowedRole) {
-      if (user.role === "STUDENT") router.replace("/student");
-      else if (user.role === "FACULTY") router.replace("/faculty");
-      else if (user.role === "ADMIN") router.replace("/admin");
+      if (user.role === "STUDENT") {
+        const activeUsn = user.usn || getStoredUsn() || "4AL23CS001";
+        router.replace(`/student?usn=${encodeURIComponent(activeUsn)}`);
+      } else if (user.role === "FACULTY") {
+        router.replace("/faculty");
+      } else if (user.role === "ADMIN") {
+        router.replace("/admin");
+      }
     }
   }, [user, loading, allowedRole, router]);
 

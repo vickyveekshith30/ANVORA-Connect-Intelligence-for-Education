@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -14,22 +14,43 @@ import {
   ExternalLink,
   Lock,
 } from "lucide-react";
+import { saveStoredUsn } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import type { UserRole } from "@/lib/types";
+import type { AuthLoginResponse, UserRole } from "@/lib/types";
+
+const STUDENT_USN_CHIPS = [
+  { usn: "4AL23CS001", name: "Aarav", tag: "HIGH" },
+  { usn: "4AL23CS014", name: "Diya", tag: "LOW" },
+  { usn: "4AL23CS028", name: "Rohan", tag: "CRITICAL" },
+  { usn: "4AL23CS035", name: "Ananya", tag: "MODERATE" },
+  { usn: "4AL23CS042", name: "Karthik", tag: "LOW" },
+  { usn: "4AL23CS055", name: "Neha", tag: "LOW" },
+] as const;
 
 export default function LoginPage() {
-  const { loginWithEmail, demoLogin } = useAuth();
+  const { loginWithIdentifier, demoLogin } = useAuth();
   const router = useRouter();
 
-  const [email, setEmail] = useState("aarav.kulkarni@alvas.edu.in");
+  const [identifier, setIdentifier] = useState("4AL23CS001");
   const [password, setPassword] = useState("demo1234");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const routeForRole = (role: UserRole) => {
-    if (role === "STUDENT") router.push("/student");
-    else if (role === "FACULTY") router.push("/faculty");
-    else router.push("/admin");
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const usnParam = params.get("usn");
+    if (usnParam && usnParam.trim()) {
+      setIdentifier(usnParam.trim().toUpperCase());
+    }
+  }, []);
+
+  const routeAfterAuth = (res: AuthLoginResponse) => {
+    if (res.role === "STUDENT" && res.usn) {
+      saveStoredUsn(res.usn);
+      router.push(`/student?usn=${encodeURIComponent(res.usn)}`);
+      return;
+    }
+    router.push(res.redirect_to || `/${res.role.toLowerCase()}`);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -37,8 +58,8 @@ export default function LoginPage() {
     setError(null);
     setSubmitting(true);
     try {
-      const user = await loginWithEmail(email, password);
-      routeForRole(user.role);
+      const res = await loginWithIdentifier(identifier.trim(), password);
+      routeAfterAuth(res);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Authentication failed");
     } finally {
@@ -46,12 +67,12 @@ export default function LoginPage() {
     }
   };
 
-  const handleDemo = async (role: UserRole, userId?: string) => {
+  const handleDemo = async (role: UserRole, userId?: string, usn?: string) => {
     setError(null);
     setSubmitting(true);
     try {
-      const user = await demoLogin(role, userId);
-      routeForRole(user.role);
+      const res = await demoLogin(role, userId, usn);
+      routeAfterAuth(res);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Demo login failed. Ensure FastAPI backend is running.");
     } finally {
@@ -96,7 +117,7 @@ export default function LoginPage() {
                       <div className="flex items-center gap-2">
                         <span className="font-semibold text-sm">Student Portal</span>
                         <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30">
-                          At-Risk Demo Ready
+                          6 CSE 5A USNs Ready
                         </span>
                       </div>
                       <p className="text-xs text-slate-300 mt-0.5">
@@ -108,7 +129,7 @@ export default function LoginPage() {
                     <button
                       type="button"
                       disabled={submitting}
-                      onClick={() => handleDemo("STUDENT", "30000000-0000-0000-0000-000000000002")}
+                      onClick={() => handleDemo("STUDENT", undefined, "4AL23CS014")}
                       className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-medium text-slate-200 transition"
                     >
                       Diya (Top)
@@ -116,7 +137,7 @@ export default function LoginPage() {
                     <button
                       type="button"
                       disabled={submitting}
-                      onClick={() => handleDemo("STUDENT", "30000000-0000-0000-0000-000000000001")}
+                      onClick={() => handleDemo("STUDENT", undefined, "4AL23CS001")}
                       className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold transition shadow-lg shadow-sky-500/20"
                     >
                       Enter Student
@@ -213,7 +234,9 @@ export default function LoginPage() {
             </div>
             <div>
               <h2 className="text-xl font-bold text-slate-900">Institutional Sign In</h2>
-              <p className="text-xs text-slate-500">Unified RBAC Authentication (Student • Faculty • Admin)</p>
+              <p className="text-xs text-slate-500">
+                Students: Sign in with USN • Faculty &amp; Admin: Institutional Email
+              </p>
             </div>
           </div>
 
@@ -225,14 +248,16 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">Institutional Email</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Student USN or Institutional Email
+              </label>
               <input
-                type="email"
+                type="text"
                 required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@alvas.edu.in"
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
+                placeholder="4AL23CS001 or name@alvas.edu.in"
+                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
 
@@ -258,23 +283,43 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <div className="mt-6 rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2 text-xs text-slate-600">
-            <p className="font-semibold text-slate-800">Seeded Accounts (Password: <code className="bg-white px-1.5 py-0.5 rounded border">demo1234</code>)</p>
-            <div className="grid grid-cols-1 gap-1">
+          <div className="mt-6 rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-3 text-xs text-slate-600">
+            <div className="flex items-center justify-between">
+              <p className="font-semibold text-slate-800">Quick-Fill Student USN</p>
+              <span className="text-[11px] text-slate-500">
+                Pass: <code className="bg-white px-1.5 py-0.5 rounded border">demo1234</code>
+              </span>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {STUDENT_USN_CHIPS.map((chip) => {
+                const isSelected = identifier.trim().toUpperCase() === chip.usn;
+                return (
+                  <button
+                    key={chip.usn}
+                    type="button"
+                    onClick={() => {
+                      setIdentifier(chip.usn);
+                      setPassword("demo1234");
+                    }}
+                    title={`${chip.name} (${chip.tag} risk)`}
+                    className={`px-2.5 py-1.5 rounded-lg font-mono text-[11px] font-bold border transition ${
+                      isSelected
+                        ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
+                        : "bg-white text-slate-700 border-slate-200 hover:border-indigo-300 hover:text-indigo-700"
+                    }`}
+                  >
+                    {chip.usn}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="pt-2 border-t border-slate-200 grid grid-cols-1 gap-1">
               <button
                 type="button"
                 onClick={() => {
-                  setEmail("aarav.kulkarni@alvas.edu.in");
-                  setPassword("demo1234");
-                }}
-                className="text-left hover:text-indigo-600 truncate"
-              >
-                • Student: <span className="font-mono">aarav.kulkarni@alvas.edu.in</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setEmail("vikramaditya.nair@alvas.edu.in");
+                  setIdentifier("vikramaditya.nair@alvas.edu.in");
                   setPassword("demo1234");
                 }}
                 className="text-left hover:text-indigo-600 truncate"
@@ -284,7 +329,7 @@ export default function LoginPage() {
               <button
                 type="button"
                 onClick={() => {
-                  setEmail("admin@alvas.edu.in");
+                  setIdentifier("admin@alvas.edu.in");
                   setPassword("demo1234");
                 }}
                 className="text-left hover:text-indigo-600 truncate"

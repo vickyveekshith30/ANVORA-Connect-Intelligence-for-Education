@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { getStoredUsn } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
 export default function HomePage() {
@@ -10,13 +11,20 @@ export default function HomePage() {
 
   useEffect(() => {
     if (loading) return;
+    const params = new URLSearchParams(window.location.search);
+    const usnParam = params.get("usn");
     if (!user) {
-      router.replace("/login");
+      router.replace(usnParam ? `/login?usn=${encodeURIComponent(usnParam)}` : "/login");
       return;
     }
-    if (user.role === "STUDENT") router.replace("/student");
-    else if (user.role === "FACULTY") router.replace("/faculty");
-    else if (user.role === "ADMIN") router.replace("/admin");
+    if (user.role === "STUDENT") {
+      const activeUsn = usnParam || user.usn || getStoredUsn() || "4AL23CS001";
+      router.replace(`/student?usn=${encodeURIComponent(activeUsn)}`);
+    } else if (user.role === "FACULTY") {
+      router.replace("/faculty");
+    } else if (user.role === "ADMIN") {
+      router.replace("/admin");
+    }
   }, [user, loading, router]);
 
   return (

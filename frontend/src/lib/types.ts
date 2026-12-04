@@ -1,6 +1,6 @@
 export type UserRole = "STUDENT" | "FACULTY" | "ADMIN";
 export type LanguageCode = "en" | "kn" | "hi";
-export type RiskLevel = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+export type RiskLevel = "LOW" | "MEDIUM" | "MODERATE" | "HIGH" | "CRITICAL";
 
 export interface AuthUser {
   id: string;
@@ -17,6 +17,18 @@ export interface AuthUser {
   department?: string | null;
   semester?: number | null;
   section?: string | null;
+}
+
+export interface AuthLoginResponse {
+  access_token: string;
+  token_type: string;
+  user: AuthUser;
+  role: UserRole;
+  user_id: string;
+  student_id?: string | null;
+  usn?: string | null;
+  full_name: string;
+  redirect_to: string;
 }
 
 export interface AssignmentSummary {

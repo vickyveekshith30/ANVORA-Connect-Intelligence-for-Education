@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Award,
   Bell,
@@ -26,7 +26,7 @@ import {
 } from "lucide-react";
 import { RoleGuard } from "@/components/RoleGuard";
 import { StudentCalendar } from "@/components/student/StudentCalendar";
-import { apiRequest } from "@/lib/api";
+import { apiRequest, getStoredUsn, saveStoredUsn } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type {
   CalendarEvent,
@@ -39,6 +39,7 @@ import type {
 type StudentTab = "dashboard" | "courses" | "calendar" | "grades" | "attendance" | "timetable";
 
 const DAYS = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"];
+const VALID_TABS: StudentTab[] = ["dashboard", "courses", "calendar", "grades", "attendance", "timetable"];
 
 function formatCountdown(isoDate: string): string {
   const diffMs = new Date(isoDate).getTime() - Date.now();
@@ -77,12 +78,19 @@ const THEME_CLASSES: Record<string, { bar: string; badge: string; border: string
 };
 
 function StudentPortalContent() {
-  const { logout } = useAuth();
+  const { user, demoLogin, logout } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
 
-  const [activeTab, setActiveTab] = useState<StudentTab>("dashboard");
+  const urlUsn = searchParams.get("usn")?.trim().toUpperCase() || null;
+  const urlTab = searchParams.get("tab") as StudentTab | null;
+  const urlCourse = searchParams.get("course");
+
+  const [activeTab, setActiveTab] = useState<StudentTab>(() =>
+    urlTab && VALID_TABS.includes(urlTab) ? urlTab : "dashboard"
+  );
   const [calendarFilter, setCalendarFilter] = useState<string>("ALL");
-  const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
+  const [selectedCourseId, setSelectedCourseId] = useState<string | null>(urlCourse);
   const [selectedDay, setSelectedDay] = useState<string>("FRIDAY");
   const [searchQuery, setSearchQuery] = useState("");
   const [showNotifications, setShowNotifications] = useState(false);
@@ -100,6 +108,8 @@ function StudentPortalContent() {
   const [loading, setLoading] = useState(true);
   const [submittingAssignId, setSubmittingAssignId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+
+  const attemptedSwitchRef = useRef<string | null>(null);
 
   const loadAll = useCallback(async () => {
     try {
@@ -121,22 +131,73 @@ function StudentPortalContent() {
       setTimetable(ttRes.slots);
       setGradesAtt(gaRes);
       setNotifications(notifRes.notifications);
+      if (dashRes.student?.usn) {
+        saveStoredUsn(dashRes.student.usn);
+      }
       if (dashRes.today_day && DAYS.includes(dashRes.today_day)) {
         setSelectedDay(dashRes.today_day);
       }
-      if (!selectedCourseId && coursesRes.courses.length > 0) {
-        setSelectedCourseId(coursesRes.courses[0].id);
-      }
+      setSelectedCourseId((prev) => {
+        if (prev && coursesRes.courses.some((c) => c.id === prev)) return prev;
+        return coursesRes.courses[0]?.id ?? null;
+      });
     } catch (err) {
       setToast(err instanceof Error ? err.message : "Failed to load student data");
     } finally {
       setLoading(false);
     }
-  }, [selectedCourseId]);
+  }, []);
 
   useEffect(() => {
-    void loadAll();
-  }, [loadAll]);
+    if (urlTab && VALID_TABS.includes(urlTab)) {
+      setActiveTab(urlTab);
+    }
+    if (urlCourse) {
+      setSelectedCourseId(urlCourse);
+    }
+  }, [urlTab, urlCourse]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const resolveAndLoad = async () => {
+      const targetUsn =
+        urlUsn ||
+        getStoredUsn()?.trim().toUpperCase() ||
+        user?.usn?.trim().toUpperCase() ||
+        "4AL23CS001";
+
+      if (
+        user?.role === "STUDENT" &&
+        user.usn?.toUpperCase() !== targetUsn &&
+        attemptedSwitchRef.current !== targetUsn
+      ) {
+        attemptedSwitchRef.current = targetUsn;
+        setLoading(true);
+        try {
+          const res = await demoLogin("STUDENT", undefined, targetUsn);
+          if (!cancelled && res.usn) {
+            saveStoredUsn(res.usn);
+          }
+        } catch {
+          if (!cancelled) {
+            setToast(`Student USN '${targetUsn}' not found — showing ${user.usn || "4AL23CS001"}.`);
+          }
+        }
+      } else if (urlUsn) {
+        saveStoredUsn(urlUsn);
+      }
+
+      if (!cancelled) {
+        await loadAll();
+      }
+    };
+
+    void resolveAndLoad();
+    return () => {
+      cancelled = true;
+    };
+  }, [urlUsn, user?.role, user?.usn, demoLogin, loadAll]);
 
   const handleOpenCourse = (courseId: string) => {
     setSelectedCourseId(courseId);
@@ -223,7 +284,7 @@ function StudentPortalContent() {
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col lg:flex-row">
-      {/* LEFT VERTICAL SIDEBAR (w-1/4 fixed on desktop) */}
+      {/* LEFT VERTICAL SIDEBAR: Student Credentials / Digital Student e-ID ONLY */}
       <aside className="w-full lg:w-1/4 lg:fixed lg:inset-y-0 lg:left-0 bg-slate-900 text-white flex flex-col justify-between p-5 overflow-y-auto z-30 border-r border-slate-800">
         <div className="space-y-5">
           {/* Brand Header */}
@@ -242,11 +303,11 @@ function StudentPortalContent() {
             </span>
           </div>
 
-          {/* Digital e-ID Badge Card */}
-          <div className="rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-800 p-4 border border-white/15 shadow-xl space-y-3.5">
+          {/* Digital Student e-ID Badge Card */}
+          <div className="rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-800 p-4 border border-white/15 shadow-xl space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
-                {/* Student Profile Photo */}
+                {/* Student Profile Photo / Avatar */}
                 <div className="relative">
                   <div className="h-14 w-14 rounded-2xl bg-white/15 border-2 border-white/40 flex items-center justify-center text-lg font-extrabold text-white shadow-inner">
                     {initials}
@@ -266,7 +327,7 @@ function StudentPortalContent() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/15 text-[11px]">
+            <div className="grid grid-cols-2 gap-3 pt-3 border-t border-white/15 text-[11px]">
               <div>
                 <p className="text-indigo-200">Date of Birth</p>
                 <p className="font-semibold text-white">{student.dob}</p>
@@ -277,46 +338,33 @@ function StudentPortalContent() {
                   Sem {student.semester} • Sec {student.section}
                 </p>
               </div>
+              <div>
+                <p className="text-indigo-200">CGPA</p>
+                <p className="font-bold text-white text-sm">{Number(student.gpa).toFixed(2)}</p>
+              </div>
+              <div>
+                <p className="text-indigo-200">AI Risk Level</p>
+                <span
+                  className={`inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                    student.risk_level === "HIGH" || student.risk_level === "CRITICAL"
+                      ? "bg-rose-500/30 text-rose-100 border border-rose-300/40"
+                      : student.risk_level === "MEDIUM" || student.risk_level === "MODERATE"
+                      ? "bg-amber-500/30 text-amber-100 border border-amber-300/40"
+                      : "bg-emerald-500/30 text-emerald-100 border border-emerald-300/40"
+                  }`}
+                >
+                  {student.risk_level}
+                </span>
+              </div>
               <div className="col-span-2">
                 <p className="text-indigo-200">Department</p>
-                <p className="font-semibold text-white truncate">{student.department}</p>
+                <p className="font-semibold text-white">{student.department}</p>
               </div>
             </div>
           </div>
-
-          {/* Vertical Navigation Menu */}
-          <nav className="space-y-1">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    if (item.id === "calendar") setCalendarFilter("ALL");
-                    setActiveTab(item.id);
-                  }}
-                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${
-                    isActive
-                      ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/30"
-                      : "text-slate-300 hover:bg-white/10 hover:text-white"
-                  }`}
-                >
-                  <span className="flex items-center gap-3">
-                    <Icon className="w-4 h-4" />
-                    {item.label}
-                  </span>
-                  {item.id === "courses" && (
-                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-white/15">{courses.length}</span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
         </div>
 
-        {/* Footer Sign Out */}
+        {/* Footer: Overall Attendance Badge & Sign Out */}
         <div className="pt-5 mt-5 border-t border-slate-800 space-y-3">
           <div className="rounded-xl bg-slate-800/80 p-3 text-xs">
             <p className="text-slate-400">Overall Attendance</p>
@@ -351,124 +399,154 @@ function StudentPortalContent() {
       {/* MAIN CONTENT AREA (3/4 on desktop) */}
       <div className="w-full lg:ml-[25%] lg:w-3/4 flex flex-col min-h-screen">
         {/* TOP HORIZONTAL NAVIGATION BAR */}
-        <header className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-4 md:px-7 py-3.5 flex flex-wrap items-center justify-between gap-3">
-          {/* Quick Search Bar */}
-          <div className="relative flex-1 min-w-[220px] max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search courses, notes, assignments, or faculty..."
-              className="w-full rounded-xl bg-slate-100 border border-transparent focus:border-indigo-300 focus:bg-white pl-10 pr-4 py-2 text-xs md:text-sm text-slate-900 focus:outline-none transition"
-            />
-          </div>
-
-          {/* Quick-Switch Shortcuts + Live Status + Notification Bell */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="hidden xl:flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
-              {[
-                { label: "Courses", tab: "courses" as StudentTab, filter: "ALL" },
-                { label: "Calendar", tab: "calendar" as StudentTab, filter: "ALL" },
-                { label: "Grades", tab: "grades" as StudentTab, filter: "ALL" },
-                { label: "Attendance", tab: "attendance" as StudentTab, filter: "ALL" },
-                { label: "College Events", tab: "calendar" as StudentTab, filter: "COLLEGE_EVENT" },
-              ].map((sc) => (
-                <button
-                  key={sc.label}
-                  type="button"
-                  onClick={() => {
-                    setCalendarFilter(sc.filter);
-                    setActiveTab(sc.tab);
-                  }}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ${
-                    activeTab === sc.tab && (sc.filter === "ALL" || calendarFilter === sc.filter)
-                      ? "bg-white text-indigo-700 shadow-sm"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  {sc.label}
-                </button>
-              ))}
+        <header className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-4 md:px-7 py-3 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {/* Quick Search Bar */}
+            <div className="relative flex-1 min-w-[200px] max-w-md">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search courses, notes, assignments, or faculty..."
+                className="w-full rounded-xl bg-slate-100 border border-transparent focus:border-indigo-300 focus:bg-white pl-10 pr-4 py-2 text-xs md:text-sm text-slate-900 focus:outline-none transition"
+              />
             </div>
 
-            {/* Live Class Status Indicator */}
-            <button
-              type="button"
-              onClick={() => {
-                setCalendarFilter("LIVE_CLASS");
-                setActiveTab("calendar");
-              }}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
-                active_live_class
-                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                  : "bg-slate-100 text-slate-600 border-slate-200"
-              }`}
-            >
-              <Radio className={`w-3.5 h-3.5 ${active_live_class ? "animate-pulse text-emerald-600" : ""}`} />
-              {active_live_class ? "Live Class Soon" : `${summary.upcoming_live_classes} Live Sessions`}
-            </button>
-
-            {/* Notification Bell */}
-            <div className="relative">
+            {/* Right Quick Shortcuts, Live Class Indicator & Notification Bell */}
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => setShowNotifications((v) => !v)}
-                className="relative p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700"
-                aria-label="Notifications"
+                onClick={() => {
+                  setCalendarFilter("COLLEGE_EVENT");
+                  setActiveTab("calendar");
+                }}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+                  activeTab === "calendar" && calendarFilter === "COLLEGE_EVENT"
+                    ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+                    : "bg-slate-50 text-slate-600 border-slate-200 hover:text-slate-900"
+                }`}
               >
-                <Bell className="w-4 h-4" />
-                {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 h-4 min-w-[16px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center">
-                    {unreadCount}
-                  </span>
-                )}
+                College Events
               </button>
 
-              {showNotifications && (
-                <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-xl border border-slate-200 p-4 z-50">
-                  <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                      Notifications ({unreadCount} unread)
-                    </h3>
-                    <button
-                      type="button"
-                      onClick={handleMarkAllRead}
-                      className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
-                    >
-                      Mark all read
-                    </button>
-                  </div>
-                  <div className="mt-2 space-y-2 max-h-72 overflow-y-auto">
-                    {notifications.length === 0 ? (
-                      <p className="text-xs text-slate-500 py-4 text-center">No notifications yet.</p>
-                    ) : (
-                      notifications.map((n) => (
-                        <div
-                          key={n.id}
-                          className={`p-2.5 rounded-xl border text-xs ${
-                            n.is_read ? "bg-white border-slate-100 text-slate-600" : "bg-indigo-50/70 border-indigo-200 text-slate-900"
-                          }`}
-                        >
-                          <p className="font-bold">{n.title}</p>
-                          <p className="mt-0.5 text-[11px] opacity-85">{n.message}</p>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
+              {/* Live Class Status Indicator */}
+              <button
+                type="button"
+                onClick={() => {
+                  setCalendarFilter("LIVE_CLASS");
+                  setActiveTab("calendar");
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+                  active_live_class
+                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                    : "bg-slate-100 text-slate-600 border-slate-200"
+                }`}
+              >
+                <Radio className={`w-3.5 h-3.5 ${active_live_class ? "animate-pulse text-emerald-600" : ""}`} />
+                {active_live_class ? "Live Class Soon" : `${summary.upcoming_live_classes} Live Sessions`}
+              </button>
 
-            <button
-              type="button"
-              onClick={() => void loadAll()}
-              className="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600"
-              title="Refresh Workspace"
-            >
-              <RefreshCw className="w-4 h-4" />
-            </button>
+              {/* Notification Bell */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setShowNotifications((v) => !v)}
+                  className="relative p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700"
+                  aria-label="Notifications"
+                >
+                  <Bell className="w-4 h-4" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-1 -right-1 h-4 min-w-[16px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center">
+                      {unreadCount}
+                    </span>
+                  )}
+                </button>
+
+                {showNotifications && (
+                  <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-xl border border-slate-200 p-4 z-50">
+                    <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                        Notifications ({unreadCount} unread)
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={handleMarkAllRead}
+                        className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+                      >
+                        Mark all read
+                      </button>
+                    </div>
+                    <div className="mt-2 space-y-2 max-h-72 overflow-y-auto">
+                      {notifications.length === 0 ? (
+                        <p className="text-xs text-slate-500 py-4 text-center">No notifications yet.</p>
+                      ) : (
+                        notifications.map((n) => (
+                          <div
+                            key={n.id}
+                            className={`p-2.5 rounded-xl border text-xs ${
+                              n.is_read ? "bg-white border-slate-100 text-slate-600" : "bg-indigo-50/70 border-indigo-200 text-slate-900"
+                            }`}
+                          >
+                            <p className="font-bold">{n.title}</p>
+                            <p className="mt-0.5 text-[11px] opacity-85">{n.message}</p>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => void loadAll()}
+                className="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600"
+                title="Refresh Workspace"
+              >
+                <RefreshCw className="w-4 h-4" />
+              </button>
+            </div>
           </div>
+
+          {/* Primary Top Horizontal Navigation Tabs (Dashboard + My Courses + Calendar + Grades + Attendance + Timetable) */}
+          <nav
+            aria-label="Student portal navigation"
+            className="flex items-center gap-1.5 overflow-x-auto bg-slate-100 p-1 rounded-xl"
+          >
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive =
+                activeTab === item.id && !(item.id === "calendar" && calendarFilter === "COLLEGE_EVENT");
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    if (item.id === "calendar") setCalendarFilter("ALL");
+                    setActiveTab(item.id);
+                  }}
+                  className={`shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition ${
+                    isActive
+                      ? "bg-white text-indigo-700 shadow-sm"
+                      : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{item.label}</span>
+                  {item.id === "courses" && (
+                    <span
+                      className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
+                        isActive ? "bg-indigo-100 text-indigo-700" : "bg-slate-200 text-slate-700"
+                      }`}
+                    >
+                      {courses.length}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
         </header>
 
         {toast && (
@@ -491,7 +569,7 @@ function StudentPortalContent() {
                   <div>
                     <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold mb-3">
                       <Sparkles className="w-3.5 h-3.5" />
-                      CSE Sem {student.semester} • Section {student.section}
+                      CSE Sem {student.semester} • Section {student.section} • {student.usn}
                     </div>
                     <h1 className="text-2xl md:text-3xl font-bold tracking-tight">
                       {getGreeting()}, {student.full_name}
@@ -660,7 +738,13 @@ function StudentPortalContent() {
                                   {course.current_assignment.title}
                                 </p>
                                 <p className="text-[11px] text-slate-500">
-                                  Due: {new Date(course.current_assignment.due_date).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+                                  Due:{" "}
+                                  {new Date(course.current_assignment.due_date).toLocaleString([], {
+                                    month: "short",
+                                    day: "numeric",
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                  })}
                                 </p>
                               </div>
                             ) : (
@@ -820,7 +904,14 @@ function StudentPortalContent() {
 
                               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 pt-1">
                                 <span>
-                                  Due: {new Date(a.due_date).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })} • Max {a.max_marks} marks
+                                  Due:{" "}
+                                  {new Date(a.due_date).toLocaleString([], {
+                                    month: "short",
+                                    day: "numeric",
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                  })}{" "}
+                                  • Max {a.max_marks} marks
                                 </span>
                                 {a.score !== null && a.score !== undefined && (
                                   <span className="font-bold text-emerald-700">
@@ -1085,7 +1176,15 @@ function StudentPortalContent() {
 export default function StudentPortalPage() {
   return (
     <RoleGuard allowedRole="STUDENT">
-      <StudentPortalContent />
+      <Suspense
+        fallback={
+          <div className="min-h-screen flex items-center justify-center bg-slate-50">
+            <div className="h-9 w-9 rounded-full border-2 border-indigo-600 border-t-transparent animate-spin" />
+          </div>
+        }
+      >
+        <StudentPortalContent />
+      </Suspense>
     </RoleGuard>
   );
 }

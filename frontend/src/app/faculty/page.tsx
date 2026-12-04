@@ -20,7 +20,7 @@ import {
 import { RoleGuard } from "@/components/RoleGuard";
 import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import type { AgentApprovalItem } from "@/lib/types";
+import type { AgentApprovalItem, RiskLevel } from "@/lib/types";
 
 interface FacultyProfile {
   id: string;
@@ -58,7 +58,7 @@ interface RosterStudent {
   attendance_pct: number;
   internal_score: number;
   completion_pct: number;
-  risk_level: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+  risk_level: RiskLevel;
   latest_behavior?: { sentiment: string; category: string; note: string } | null;
 }
 
@@ -569,7 +569,7 @@ function FacultyPortalContent() {
                               className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold ${
                                 st.risk_level === "HIGH" || st.risk_level === "CRITICAL"
                                   ? "bg-rose-100 text-rose-800"
-                                  : st.risk_level === "MEDIUM"
+                                  : st.risk_level === "MEDIUM" || st.risk_level === "MODERATE"
                                   ? "bg-amber-100 text-amber-800"
                                   : "bg-emerald-100 text-emerald-800"
                               }`}
