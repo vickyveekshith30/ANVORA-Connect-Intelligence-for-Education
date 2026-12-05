@@ -2,6 +2,7 @@
 
 import React, { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { ProSignInAnimation } from "@/components/ui/pro-sign-in-animation";
 import { getStoredUsn } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { UserRole } from "@/lib/types";
@@ -38,12 +39,12 @@ export function RoleGuard({
 
   if (loading || !user || user.role !== allowedRole) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-9 w-9 rounded-full border-2 border-indigo-600 border-t-transparent animate-spin" />
-          <p className="text-sm text-slate-600 font-medium">Verifying role permissions...</p>
+      <ProSignInAnimation variant="portal" className="flex items-center justify-center">
+        <div className="orbital-glass rounded-3xl p-8 flex flex-col items-center gap-3">
+          <div className="h-9 w-9 rounded-full border-2 border-[#0891B2] dark:border-[#A3A3A3] border-t-transparent animate-spin" />
+          <p className="text-sm text-slate-700 dark:text-[#A3A3A3] font-medium">Verifying role permissions...</p>
         </div>
-      </div>
+      </ProSignInAnimation>
     );
   }
 
