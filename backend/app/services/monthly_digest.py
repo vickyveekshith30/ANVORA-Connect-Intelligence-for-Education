@@ -1,5 +1,5 @@
+from datetime import datetime, timezone
 import os
-from datetime import datetime
 from uuid import uuid4
 from app.services.messaging import ParentSMSService
 
@@ -38,12 +38,15 @@ def build_student_monthly_report(student: dict, month_label: str) -> dict:
         "token": token,
         "report_url": report_url,
         "month_label": month_label,
-        "generated_at": datetime.now().isoformat(),
+        "generated_at": datetime.now(timezone.utc).isoformat(),
         "student": {
             "id": student.get("id"),
             "name": student_name,
             "usn": student.get("usn"),
-            "semester": student.get("semester", "5th Sem CSE"),
+            "department": student.get("department", "Computer Science & Engineering"),
+            "semester": student.get("semester", 5),
+            "section": student.get("section", "A"),
+            "preferred_language": student.get("preferred_language", "en"),
         },
         "parent": {
             "name": student.get("parent_name", "Parent/Guardian"),
@@ -61,8 +64,34 @@ def build_student_monthly_report(student: dict, month_label: str) -> dict:
             else "Consistent attendance and steady internal assessment performance."
         ),
         "acknowledged": False,
+        "acknowledged_at": None,
+        "parent_feedback_note": None,
+        "callback_requested": False,
     }
     MONTHLY_REPORTS_STORE[token] = report
+    return report
+
+
+def acknowledge_monthly_report(
+    token: str,
+    feedback_note: str | None = None,
+    callback_requested: bool = False,
+) -> dict | None:
+    report = MONTHLY_REPORTS_STORE.get(token)
+    if not report:
+        return None
+    acknowledged_at = datetime.now(timezone.utc).isoformat()
+    report["acknowledged"] = True
+    report["acknowledged_at"] = acknowledged_at
+    report["parent_feedback_note"] = feedback_note
+    report["callback_requested"] = bool(callback_requested)
+
+    for entry in SMS_DISPATCH_LOGS:
+        if entry.get("token") == token:
+            entry["acknowledged"] = True
+            entry["acknowledged_at"] = acknowledged_at
+            entry["callback_requested"] = bool(callback_requested)
+
     return report
 
 
@@ -84,10 +113,17 @@ async def dispatch_monthly_sms_reports(students: list[dict]) -> dict:
             report_url=report["report_url"],
         )
         record = {
+            "token": report["token"],
+            "month": month_label,
             "student_usn": report["student"]["usn"],
             "student_name": report["student"]["name"],
+            "parent_name": report["parent"]["name"],
             "parent_phone": report["parent"]["phone"],
+            "attendance_pct": report["metrics"]["overall_attendance_pct"],
+            "overall_grade": report["metrics"]["overall_grade"],
             "report_url": report["report_url"],
+            "acknowledged": False,
+            "dispatched_at": datetime.now(timezone.utc).isoformat(),
             "sms_receipt": receipt,
         }
         SMS_DISPATCH_LOGS.append(record)

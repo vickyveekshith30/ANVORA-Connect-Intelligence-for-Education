@@ -3,13 +3,239 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --anvora-bg: #eaf2ff;
+    --anvora-bg-2: #dce8ff;
+    --anvora-surface: #ffffff;
+    --anvora-glass: rgba(255, 255, 255, 0.92);
+    --anvora-header: rgba(255, 255, 255, 0.88);
+    --anvora-inset: rgba(239, 245, 255, 0.94);
+    --anvora-input-bg: #ffffff;
+    --anvora-border: rgba(75, 100, 191, 0.26);
+    --anvora-border-subtle: rgba(75, 100, 191, 0.16);
+    --anvora-text: #090f24;
+    --anvora-text-muted: #334155;
+    --anvora-ring-base: rgba(75, 100, 191, 0.2);
+    --anvora-ring-wave: rgba(2, 180, 210, 0.22);
+    --anvora-arc-1: #02eeff;
+    --anvora-arc-2: #7fa0ff;
+    --anvora-arc-3: #4b64bf;
+    --anvora-glow-opacity: 0.6;
+  }
+
+  html.dark {
+    --anvora-bg: #0a0a0a;
+    --anvora-bg-2: #121212;
+    --anvora-surface: #141414;
+    --anvora-glass: rgba(18, 18, 18, 0.94);
+    --anvora-header: rgba(10, 10, 10, 0.92);
+    --anvora-inset: rgba(24, 24, 24, 0.92);
+    --anvora-input-bg: #0a0a0a;
+    --anvora-border: rgba(163, 163, 163, 0.26);
+    --anvora-border-subtle: rgba(163, 163, 163, 0.16);
+    --anvora-text: #ffffff;
+    --anvora-text-muted: #a3a3a3;
+    --anvora-ring-base: rgba(163, 163, 163, 0.14);
+    --anvora-ring-wave: rgba(163, 163, 163, 0.18);
+    --anvora-arc-1: #ffffff;
+    --anvora-arc-2: #a3a3a3;
+    --anvora-arc-3: #525252;
+    --anvora-glow-opacity: 0.45;
+  }
+
+  html,
+  body,
+  input,
+  textarea,
+  select,
+  button,
+  code,
+  pre {
+    font-family: var(--font-playfair), "Playfair Display", Georgia, serif;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
   html,
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    background-color: var(--anvora-bg);
+    color: var(--anvora-text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 }
 
-/* Custom thin scrollbars for sidebars and feeds */
+@layer utilities {
+  .font-playfair {
+    font-family: var(--font-playfair), "Playfair Display", Georgia, serif;
+  }
+
+  .orbital-glass {
+    background: var(--anvora-glass);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--anvora-border);
+    box-shadow:
+      0 20px 52px -18px rgba(15, 23, 42, 0.22),
+      inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  }
+
+  html.dark .orbital-glass {
+    box-shadow:
+      0 24px 64px -16px rgba(0, 0, 0, 0.95),
+      0 0 0 1px rgba(163, 163, 163, 0.12),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  .orbital-header {
+    background: var(--anvora-header);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--anvora-border);
+  }
+
+  .orbital-inset {
+    background: var(--anvora-inset);
+    border: 1px solid var(--anvora-border-subtle);
+  }
+
+  .orbital-input {
+    background: var(--anvora-input-bg);
+    border: 1px solid var(--anvora-border);
+    color: var(--anvora-text);
+  }
+
+  .orbital-input::placeholder {
+    color: var(--anvora-text-muted);
+    opacity: 0.72;
+  }
+}
+
+/* ============================================================================
+   Steady Non-Flickering Orbital Ring & Glow System (.floo-signin)
+   ============================================================================ */
+@keyframes floo-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.floo-signin {
+  position: relative;
+  overflow-x: hidden;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 18% 24%, rgba(2, 238, 255, 0.16), transparent 46%),
+    radial-gradient(circle at 84% 72%, rgba(127, 160, 255, 0.22), transparent 50%),
+    radial-gradient(circle at 50% 50%, rgba(75, 100, 191, 0.1), transparent 65%),
+    linear-gradient(155deg, var(--anvora-bg) 0%, var(--anvora-bg-2) 55%, var(--anvora-bg) 100%);
+}
+
+html.dark .floo-signin {
+  background:
+    radial-gradient(circle at 18% 25%, rgba(163, 163, 163, 0.08), transparent 44%),
+    radial-gradient(circle at 82% 70%, rgba(163, 163, 163, 0.06), transparent 48%),
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.03), transparent 62%),
+    linear-gradient(155deg, #0a0a0a 0%, #121212 55%, #0a0a0a 100%);
+}
+
+.floo-signin .floo-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.floo-signin .glow {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 680px;
+  height: 680px;
+  margin-left: -340px;
+  margin-top: -340px;
+  border-radius: 9999px;
+  pointer-events: none;
+  opacity: var(--anvora-glow-opacity);
+  transform: translate3d(calc(var(--tx, 0px) * 0.7), calc(var(--ty, 0px) * 0.7), 0);
+  background: radial-gradient(
+    circle,
+    rgba(2, 238, 255, 0.24) 0%,
+    rgba(127, 160, 255, 0.16) 38%,
+    rgba(75, 100, 191, 0.1) 62%,
+    transparent 74%
+  );
+  filter: blur(24px);
+  z-index: 0;
+}
+
+html.dark .floo-signin .glow {
+  background: radial-gradient(
+    circle,
+    rgba(163, 163, 163, 0.16) 0%,
+    rgba(163, 163, 163, 0.08) 40%,
+    transparent 74%
+  );
+}
+
+.floo-signin .rings {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: max(135vmax, 1450px);
+  height: max(135vmax, 1450px);
+  transform: translate(calc(-50% + var(--tx, 0px)), calc(-50% + var(--ty, 0px)));
+  pointer-events: none;
+  z-index: 0;
+}
+
+.floo-signin.is-portal .rings {
+  opacity: 0.48;
+}
+
+.floo-signin .rings .base {
+  fill: none;
+  stroke: var(--anvora-ring-base);
+  stroke-width: 1.15;
+}
+
+.floo-signin .rings .wave {
+  fill: none;
+  stroke: var(--anvora-ring-wave);
+  stroke-width: 1.4;
+  opacity: 0.25;
+}
+
+.floo-signin .rings .arc {
+  fill: none;
+  stroke: url(#floo-arc-gradient);
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  transform-origin: 1000px 1000px;
+  will-change: transform;
+  transition: stroke-width 0.3s ease, opacity 0.3s ease;
+  animation: floo-orbit var(--duration, 48s) linear infinite;
+}
+
+.floo-signin .rings .arc.reverse {
+  animation-direction: reverse;
+}
+
+.floo-signin.is-hovering .rings .arc {
+  stroke-width: 2.6;
+}
+
+.floo-signin .rise {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floo-signin .rings .arc {
+    animation: none !important;
+  }
+}
+
+/* Custom thin scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -20,10 +246,18 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.45);
+  background: rgba(127, 160, 255, 0.38);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.7);
+  background: rgba(2, 238, 255, 0.68);
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: rgba(163, 163, 163, 0.35);
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(163, 163, 163, 0.68);
 }

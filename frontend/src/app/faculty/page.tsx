@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
+  BookOpen,
   Bot,
   CalendarOff,
   CheckCircle2,
@@ -15,9 +16,10 @@ import {
   Sparkles,
   Users,
   XCircle,
-  BookOpen,
 } from "lucide-react";
 import { RoleGuard } from "@/components/RoleGuard";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { ProSignInAnimation } from "@/components/ui/pro-sign-in-animation";
 import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { AgentApprovalItem, RiskLevel } from "@/lib/types";
@@ -107,18 +109,15 @@ function FacultyPortalContent() {
   const [loading, setLoading] = useState(true);
   const [bannerMsg, setBannerMsg] = useState<string | null>(null);
 
-  // Attendance draft state
   const [attDraft, setAttDraft] = useState<Record<string, "PRESENT" | "ABSENT" | "LATE">>({});
   const [attDate, setAttDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
   const [savingAtt, setSavingAtt] = useState(false);
 
-  // Behavior Modal state
   const [behaviorTarget, setBehaviorTarget] = useState<RosterStudent | null>(null);
   const [behaviorSentiment, setBehaviorSentiment] = useState<"POSITIVE" | "NEUTRAL" | "CONCERN">("CONCERN");
   const [behaviorCategory, setBehaviorCategory] = useState("Attendance & Engagement");
   const [behaviorNote, setBehaviorNote] = useState("");
 
-  // Post Note / Assignment Modal state
   const [showPostModal, setShowPostModal] = useState(false);
   const [postMode, setPostMode] = useState<"ASSIGNMENT" | "MATERIAL">("ASSIGNMENT");
   const [postTitle, setPostTitle] = useState("");
@@ -127,10 +126,7 @@ function FacultyPortalContent() {
   const [postMaxMarks, setPostMaxMarks] = useState(50);
   const [postMatType, setPostMatType] = useState<"NOTE" | "ACTIVITY" | "VIDEO" | "SLIDES">("NOTE");
 
-  // Grade inline state
   const [gradeInputs, setGradeInputs] = useState<Record<string, string>>({});
-
-  // Approval editable drafts
   const [draftEdits, setDraftEdits] = useState<Record<string, { en: string; local: string }>>({});
 
   const loadDashboard = useCallback(async () => {
@@ -341,37 +337,42 @@ function FacultyPortalContent() {
 
   if (loading || !faculty) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="h-9 w-9 rounded-full border-2 border-indigo-600 border-t-transparent animate-spin" />
-      </div>
+      <ProSignInAnimation variant="portal" className="flex items-center justify-center">
+        <div className="orbital-glass rounded-3xl p-8 flex flex-col items-center gap-3">
+          <div className="h-9 w-9 rounded-full border-2 border-[#0891B2] dark:border-[#A3A3A3] border-t-transparent animate-spin" />
+        </div>
+      </ProSignInAnimation>
     );
   }
 
   const pendingFacApprovals = facultyApprovals.filter((a) => a.status === "PENDING_APPROVAL");
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      {/* Top Navbar */}
-      <header className="bg-slate-900 text-white px-5 md:px-8 py-4 flex flex-wrap items-center justify-between gap-4 border-b border-slate-800">
+    <ProSignInAnimation variant="portal">
+      <header className="sticky top-0 z-20 orbital-header px-5 md:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center font-bold">
+          <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#02EEFF]/25 to-[#4B64BF]/35 dark:from-white/10 dark:to-[#A3A3A3]/10 border border-[#4B64BF]/35 dark:border-[#A3A3A3]/30 text-[#0891B2] dark:text-white flex items-center justify-center font-bold">
             <GraduationCap className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-base font-bold">{faculty.full_name}</h1>
-            <p className="text-xs text-slate-400">
+            <h1 className="text-base font-bold font-playfair text-slate-900 dark:text-white">{faculty.full_name}</h1>
+            <p className="text-xs text-slate-600 dark:text-[#A3A3A3]">
               {faculty.employee_id} • {faculty.designation} • {faculty.department}
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex rounded-xl bg-slate-800 p-1">
+          <ThemeToggle />
+
+          <div className="orbital-inset inline-flex rounded-xl p-1">
             <button
               type="button"
               onClick={() => setActiveView("classes")}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${
-                activeView === "classes" ? "bg-indigo-600 text-white" : "text-slate-300"
+              className={`cursor-pointer px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${
+                activeView === "classes"
+                  ? "bg-[#02EEFF]/20 text-[#0E7490] dark:bg-[#A3A3A3] dark:text-[#0A0A0A]"
+                  : "text-slate-600 dark:text-[#A3A3A3]"
               }`}
             >
               Assigned Classes
@@ -379,30 +380,31 @@ function FacultyPortalContent() {
             <button
               type="button"
               onClick={() => setActiveView("approvals")}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${
-                activeView === "approvals" ? "bg-indigo-600 text-white" : "text-slate-300"
+              className={`cursor-pointer px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${
+                activeView === "approvals"
+                  ? "bg-[#02EEFF]/20 text-[#0E7490] dark:bg-[#A3A3A3] dark:text-[#0A0A0A]"
+                  : "text-slate-600 dark:text-[#A3A3A3]"
               }`}
             >
               AI Intervention Drafts
               {pendingFacApprovals.length > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold">
+                <span className="px-1.5 py-0.2 rounded-full bg-amber-400 text-[#070B19] text-[10px] font-extrabold">
                   {pendingFacApprovals.length}
                 </span>
               )}
             </button>
           </div>
 
-          {/* Quick Leave Toggle */}
           <button
             type="button"
             onClick={() => void handleToggleLeave()}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
+            className={`cursor-pointer inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
               faculty.is_on_leave
-                ? "bg-amber-500 text-slate-950 border-amber-400"
-                : "bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700"
+                ? "bg-amber-500/20 text-amber-800 dark:text-amber-200 border-amber-500/50"
+                : "orbital-inset text-slate-700 dark:text-[#E5E5E5]"
             }`}
           >
-            <CalendarOff className="w-4 h-4" />
+            <CalendarOff className="w-4 h-4 text-amber-600 dark:text-amber-300" />
             {faculty.is_on_leave ? "On Leave Today (Substitution Triggered)" : "Mark Absent / On Leave Today"}
           </button>
 
@@ -412,7 +414,7 @@ function FacultyPortalContent() {
               logout();
               router.push("/login");
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-rose-600 text-xs font-semibold transition"
+            className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/35 text-rose-700 dark:text-rose-200 text-xs font-semibold transition"
           >
             <LogOut className="w-4 h-4" />
             Sign Out
@@ -422,12 +424,16 @@ function FacultyPortalContent() {
 
       <main className="max-w-7xl mx-auto p-5 md:p-8 space-y-6">
         {bannerMsg && (
-          <div className="rounded-2xl bg-indigo-950 text-white px-5 py-3.5 text-xs md:text-sm font-medium flex items-center justify-between gap-4 shadow-md">
+          <div className="rounded-2xl bg-[#02EEFF]/15 dark:bg-[#171717] border border-[#0891B2]/45 dark:border-[#A3A3A3]/40 text-slate-900 dark:text-white px-5 py-3.5 text-xs md:text-sm font-medium flex items-center justify-between gap-4 shadow-md">
             <span className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
+              <Sparkles className="w-4 h-4 text-[#0891B2] dark:text-white shrink-0" />
               {bannerMsg}
             </span>
-            <button type="button" onClick={() => setBannerMsg(null)} className="text-indigo-200 hover:text-white text-xs">
+            <button
+              type="button"
+              onClick={() => setBannerMsg(null)}
+              className="cursor-pointer text-[#0891B2] dark:text-[#A3A3A3] hover:text-white text-xs"
+            >
               Dismiss
             </button>
           </div>
@@ -435,9 +441,8 @@ function FacultyPortalContent() {
 
         {activeView === "classes" && (
           <>
-            {/* Assigned Classes Block Interface */}
             <section>
-              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 mb-3">
+              <h2 className="text-sm font-bold font-playfair uppercase tracking-wider text-[#3B52A8] dark:text-[#A3A3A3] mb-3">
                 Assigned Class Blocks ({courses.length})
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -447,35 +452,38 @@ function FacultyPortalContent() {
                     <div
                       key={c.id}
                       onClick={() => setSelectedCourseId(c.id)}
-                      className={`cursor-pointer rounded-2xl border p-5 transition bg-white shadow-sm ${
+                      className={`cursor-pointer orbital-glass rounded-3xl p-5 transition ${
                         isSelected
-                          ? "border-indigo-600 ring-2 ring-indigo-200"
-                          : "border-slate-200 hover:border-indigo-300"
+                          ? "border-[#0891B2] dark:border-white ring-1 ring-[#02EEFF]/40 dark:ring-[#A3A3A3]/50"
+                          : "hover:border-[#4B64BF]/45 dark:hover:border-[#A3A3A3]/45"
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">
-                          {c.code} • Sem {c.semester}{c.section}
+                        <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#4B64BF]/20 dark:bg-[#A3A3A3]/15 text-[#3B52A8] dark:text-[#A3A3A3] border border-[#4B64BF]/35 dark:border-[#A3A3A3]/30">
+                          {c.code} • Sem {c.semester}
+                          {c.section}
                         </span>
                         {c.at_risk_count > 0 && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-200 border border-rose-500/35">
                             <AlertTriangle className="w-3 h-3" /> {c.at_risk_count} At-Risk
                           </span>
                         )}
                       </div>
-                      <h3 className="text-base font-bold text-slate-900 mt-3">{c.title}</h3>
-                      <div className="mt-4 grid grid-cols-3 gap-2 pt-3 border-t border-slate-100 text-xs">
+                      <h3 className="text-base font-bold font-playfair text-slate-900 dark:text-white mt-3">
+                        {c.title}
+                      </h3>
+                      <div className="mt-4 grid grid-cols-3 gap-2 pt-3 border-t border-slate-300/40 dark:border-[#A3A3A3]/20 text-xs">
                         <div>
-                          <p className="text-slate-400">Students</p>
-                          <p className="font-bold text-slate-900">{c.student_count}</p>
+                          <p className="text-slate-500 dark:text-[#A3A3A3]">Students</p>
+                          <p className="font-bold text-slate-900 dark:text-white">{c.student_count}</p>
                         </div>
                         <div>
-                          <p className="text-slate-400">Avg Att</p>
-                          <p className="font-bold text-slate-900">{c.avg_attendance_pct ?? 0}%</p>
+                          <p className="text-slate-500 dark:text-[#A3A3A3]">Avg Att</p>
+                          <p className="font-bold text-[#0891B2] dark:text-white">{c.avg_attendance_pct ?? 0}%</p>
                         </div>
                         <div>
-                          <p className="text-slate-400">Progress</p>
-                          <p className="font-bold text-slate-900">{c.avg_completion_pct ?? 0}%</p>
+                          <p className="text-slate-500 dark:text-[#A3A3A3]">Progress</p>
+                          <p className="font-bold text-[#3B52A8] dark:text-[#A3A3A3]">{c.avg_completion_pct ?? 0}%</p>
                         </div>
                       </div>
                     </div>
@@ -484,15 +492,16 @@ function FacultyPortalContent() {
               </div>
             </section>
 
-            {/* Class Drill-Down Dashboard */}
             {classDetail && (
               <section className="space-y-6">
-                <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="orbital-glass rounded-3xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   <div>
-                    <span className="text-xs font-bold text-indigo-600 uppercase">
+                    <span className="text-xs font-bold text-[#0891B2] dark:text-white uppercase">
                       Class Drill-Down • {classDetail.course.code}
                     </span>
-                    <h2 className="text-xl font-bold text-slate-900">{classDetail.course.title}</h2>
+                    <h2 className="text-xl font-bold font-playfair text-slate-900 dark:text-white">
+                      {classDetail.course.title}
+                    </h2>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2.5">
@@ -500,13 +509,13 @@ function FacultyPortalContent() {
                       type="date"
                       value={attDate}
                       onChange={(e) => setAttDate(e.target.value)}
-                      className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700"
+                      className="orbital-input rounded-xl px-3 py-2 text-xs font-semibold"
                     />
                     <button
                       type="button"
                       disabled={savingAtt}
                       onClick={() => void handleSaveAttendance()}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition disabled:opacity-60"
+                      className="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-500/45 text-emerald-800 dark:text-emerald-200 text-xs font-bold transition disabled:opacity-60"
                     >
                       <ClipboardCheck className="w-4 h-4" />
                       {savingAtt ? "Saving..." : "Submit Daily Attendance"}
@@ -514,7 +523,7 @@ function FacultyPortalContent() {
                     <button
                       type="button"
                       onClick={() => setShowPostModal(true)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition"
+                      className="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#02EEFF] to-[#7FA0FF] dark:from-white dark:to-[#A3A3A3] text-[#070B19] dark:text-[#0A0A0A] text-xs font-extrabold transition"
                     >
                       <FilePlus2 className="w-4 h-4" />
                       Post Note / Assignment
@@ -522,20 +531,19 @@ function FacultyPortalContent() {
                   </div>
                 </div>
 
-                {/* Student Roster Table */}
-                <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm overflow-x-auto">
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                      <Users className="w-4 h-4 text-indigo-600" />
+                <div className="orbital-glass rounded-3xl p-5 overflow-x-auto">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <h3 className="text-sm font-bold font-playfair text-slate-900 dark:text-white flex items-center gap-2">
+                      <Users className="w-4 h-4 text-[#0891B2] dark:text-white" />
                       Student Roster &amp; Early Risk Telemetry
                     </h3>
-                    <span className="text-xs text-slate-500">
+                    <span className="text-xs text-slate-600 dark:text-[#A3A3A3]">
                       Marking attendance &lt;75% or logging CONCERN automatically triggers Intervention Agent
                     </span>
                   </div>
 
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[11px]">
+                    <thead className="border-b border-slate-300/40 dark:border-[#A3A3A3]/20 text-[#3B52A8] dark:text-[#A3A3A3] uppercase tracking-wider text-[11px]">
                       <tr>
                         <th className="py-3 pr-4">Student Name &amp; USN</th>
                         <th className="py-3 pr-4">Attendance %</th>
@@ -545,40 +553,44 @@ function FacultyPortalContent() {
                         <th className="py-3">Behavior / Activity</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-slate-300/30 dark:divide-[#A3A3A3]/15">
                       {classDetail.roster.map((st) => (
-                        <tr key={st.student_id} className="hover:bg-slate-50/70">
+                        <tr key={st.student_id} className="hover:bg-white/40 dark:hover:bg-white/[0.03]">
                           <td className="py-3.5 pr-4">
-                            <p className="font-bold text-slate-900 text-sm">{st.full_name}</p>
-                            <p className="text-[11px] font-mono text-slate-500">
+                            <p className="font-bold text-slate-900 dark:text-white text-sm">{st.full_name}</p>
+                            <p className="text-[11px] font-playfair text-[#3B52A8] dark:text-[#A3A3A3]">
                               {st.usn} • Pref Lang: {st.preferred_language.toUpperCase()}
                             </p>
                           </td>
                           <td className="py-3.5 pr-4">
                             <span
                               className={`font-extrabold text-sm ${
-                                st.attendance_pct < 75 ? "text-rose-600" : "text-emerald-600"
+                                st.attendance_pct < 75
+                                  ? "text-rose-600 dark:text-rose-300"
+                                  : "text-emerald-700 dark:text-emerald-300"
                               }`}
                             >
                               {st.attendance_pct}%
                             </span>
                           </td>
-                          <td className="py-3.5 pr-4 font-bold text-slate-800">{st.internal_score}%</td>
+                          <td className="py-3.5 pr-4 font-bold text-slate-800 dark:text-white">
+                            {st.internal_score}%
+                          </td>
                           <td className="py-3.5 pr-4">
                             <span
-                              className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold ${
+                              className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold border ${
                                 st.risk_level === "HIGH" || st.risk_level === "CRITICAL"
-                                  ? "bg-rose-100 text-rose-800"
+                                  ? "bg-rose-500/15 text-rose-700 dark:text-rose-200 border-rose-500/35"
                                   : st.risk_level === "MEDIUM" || st.risk_level === "MODERATE"
-                                  ? "bg-amber-100 text-amber-800"
-                                  : "bg-emerald-100 text-emerald-800"
+                                  ? "bg-amber-500/15 text-amber-800 dark:text-amber-200 border-amber-500/35"
+                                  : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-200 border-emerald-500/35"
                               }`}
                             >
                               {st.risk_level}
                             </span>
                           </td>
                           <td className="py-3.5 pr-4">
-                            <div className="inline-flex rounded-lg border border-slate-200 overflow-hidden">
+                            <div className="orbital-inset inline-flex rounded-lg overflow-hidden">
                               {(["PRESENT", "ABSENT", "LATE"] as const).map((status) => (
                                 <button
                                   key={status}
@@ -586,14 +598,14 @@ function FacultyPortalContent() {
                                   onClick={() =>
                                     setAttDraft((prev) => ({ ...prev, [st.student_id]: status }))
                                   }
-                                  className={`px-2.5 py-1 text-[10px] font-bold transition ${
+                                  className={`cursor-pointer px-2.5 py-1 text-[10px] font-bold transition ${
                                     attDraft[st.student_id] === status
                                       ? status === "PRESENT"
-                                        ? "bg-emerald-600 text-white"
+                                        ? "bg-emerald-500 text-[#070B19]"
                                         : status === "ABSENT"
-                                        ? "bg-rose-600 text-white"
-                                        : "bg-amber-500 text-white"
-                                      : "bg-white text-slate-600 hover:bg-slate-100"
+                                        ? "bg-rose-500 text-white"
+                                        : "bg-amber-400 text-[#070B19]"
+                                      : "text-slate-700 dark:text-[#A3A3A3]"
                                   }`}
                                 >
                                   {status[0]}
@@ -608,9 +620,9 @@ function FacultyPortalContent() {
                                 setBehaviorTarget(st);
                                 setBehaviorSentiment("CONCERN");
                               }}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-xs transition"
+                              className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#4B64BF]/35 dark:border-[#A3A3A3]/30 bg-[#4B64BF]/15 dark:bg-[#0A0A0A] hover:bg-[#02EEFF]/20 dark:hover:bg-[#1F1F1F] text-[#3B52A8] dark:text-[#A3A3A3] dark:hover:text-white font-semibold text-xs transition"
                             >
-                              <MessageSquarePlus className="w-3.5 h-3.5" />
+                              <MessageSquarePlus className="w-3.5 h-3.5 text-[#0891B2] dark:text-white" />
                               + Log Behavior / Activity Note
                             </button>
                           </td>
@@ -620,24 +632,23 @@ function FacultyPortalContent() {
                   </table>
                 </div>
 
-                {/* Submissions Grading & Course Materials Grid */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                  <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-                    <h3 className="text-sm font-bold text-slate-900 mb-3">
+                  <div className="orbital-glass rounded-3xl p-5">
+                    <h3 className="text-sm font-bold font-playfair text-slate-900 dark:text-white mb-3">
                       Assignment Submissions &amp; Grading
                     </h3>
-                    <div className="space-y-2.5 max-h-80 overflow-y-auto">
+                    <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
                       {classDetail.submissions.map((sub) => (
                         <div
                           key={sub.id}
-                          className="rounded-xl border border-slate-200 p-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+                          className="orbital-inset rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs"
                         >
                           <div>
-                            <p className="font-bold text-slate-900">
+                            <p className="font-bold text-slate-900 dark:text-white">
                               {sub.student_name} ({sub.usn})
                             </p>
-                            <p className="text-slate-600">{sub.assignment_title}</p>
-                            <span className="inline-block mt-1 px-2 py-0.5 rounded bg-slate-100 text-[10px] font-semibold">
+                            <p className="text-slate-600 dark:text-[#A3A3A3]">{sub.assignment_title}</p>
+                            <span className="inline-block mt-1 px-2 py-0.5 rounded bg-slate-200/70 dark:bg-white/10 text-slate-800 dark:text-[#E5E5E5] text-[10px] font-semibold">
                               {sub.status}
                               {sub.score !== null ? ` • Score: ${sub.score}/${sub.max_marks}` : ""}
                             </span>
@@ -652,12 +663,12 @@ function FacultyPortalContent() {
                               onChange={(e) =>
                                 setGradeInputs((prev) => ({ ...prev, [sub.id]: e.target.value }))
                               }
-                              className="w-16 rounded-lg border border-slate-200 px-2 py-1 text-xs"
+                              className="orbital-input w-16 rounded-lg px-2 py-1 text-xs"
                             />
                             <button
                               type="button"
                               onClick={() => void handleGrade(sub.id)}
-                              className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-indigo-600 text-white font-semibold"
+                              className="cursor-pointer px-2.5 py-1 rounded-lg bg-[#4B64BF] hover:bg-[#02EEFF] hover:text-[#070B19] dark:bg-[#A3A3A3] dark:text-[#0A0A0A] dark:hover:bg-white text-white font-semibold transition"
                             >
                               Grade
                             </button>
@@ -667,37 +678,37 @@ function FacultyPortalContent() {
                     </div>
                   </div>
 
-                  <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-                    <h3 className="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
-                      <BookOpen className="w-4 h-4 text-indigo-600" />
+                  <div className="orbital-glass rounded-3xl p-5">
+                    <h3 className="text-sm font-bold font-playfair text-slate-900 dark:text-white mb-3 flex items-center gap-2">
+                      <BookOpen className="w-4 h-4 text-[#0891B2] dark:text-white" />
                       Recent Course Materials &amp; Behavior Logs
                     </h3>
-                    <div className="space-y-2.5 max-h-80 overflow-y-auto">
+                    <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
                       {classDetail.materials.map((m) => (
-                        <div key={m.id} className="rounded-xl border border-slate-200 p-3 text-xs">
-                          <span className="font-bold text-indigo-600">
+                        <div key={m.id} className="orbital-inset rounded-2xl p-3 text-xs">
+                          <span className="font-bold text-[#0891B2] dark:text-white">
                             {m.material_type} • {m.module_name}
                           </span>
-                          <p className="font-semibold text-slate-900 mt-0.5">{m.title}</p>
+                          <p className="font-semibold text-slate-900 dark:text-white mt-0.5">{m.title}</p>
                         </div>
                       ))}
                       {classDetail.behavior_logs.map((b) => (
-                        <div key={b.id} className="rounded-xl border border-slate-200 p-3 text-xs bg-slate-50">
+                        <div key={b.id} className="orbital-inset rounded-2xl p-3 text-xs">
                           <div className="flex items-center justify-between">
-                            <span className="font-bold text-slate-900">{b.student_name}</span>
+                            <span className="font-bold text-slate-900 dark:text-white">{b.student_name}</span>
                             <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
                                 b.sentiment === "CONCERN"
-                                  ? "bg-rose-100 text-rose-700"
+                                  ? "bg-rose-500/15 text-rose-700 dark:text-rose-200 border-rose-500/35"
                                   : b.sentiment === "POSITIVE"
-                                  ? "bg-emerald-100 text-emerald-700"
-                                  : "bg-slate-200 text-slate-700"
+                                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-200 border-emerald-500/35"
+                                  : "bg-slate-200/70 dark:bg-white/10 text-slate-700 dark:text-[#E5E5E5] border-slate-300/40 dark:border-white/15"
                               }`}
                             >
                               {b.sentiment}
                             </span>
                           </div>
-                          <p className="text-slate-600 mt-1">{b.note}</p>
+                          <p className="text-slate-600 dark:text-[#A3A3A3] mt-1">{b.note}</p>
                         </div>
                       ))}
                     </div>
@@ -708,44 +719,45 @@ function FacultyPortalContent() {
           </>
         )}
 
-        {/* Faculty AI Intervention Drafts */}
         {activeView === "approvals" && (
           <section className="space-y-4">
-            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <Bot className="w-5 h-5 text-indigo-600" />
+            <h2 className="text-base font-bold font-playfair text-slate-900 dark:text-white flex items-center gap-2">
+              <Bot className="w-5 h-5 text-[#0891B2] dark:text-white" />
               AI-Generated Intervention Drafts Assigned to You ({facultyApprovals.length})
             </h2>
             {facultyApprovals.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+              <div className="orbital-glass rounded-3xl p-8 text-center text-sm text-slate-600 dark:text-[#A3A3A3]">
                 No faculty-assigned AI intervention drafts yet. Log a CONCERN behavior note or low grade to trigger one!
               </div>
             ) : (
               facultyApprovals.map((item) => (
-                <div key={item.id} className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+                <div key={item.id} className="orbital-glass rounded-3xl p-6 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <span className="text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">
+                      <span className="text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-[#4B64BF]/20 text-[#3B52A8] dark:text-[#A3A3A3] border border-[#4B64BF]/35">
                         {item.category} • Confidence {(item.confidence_score * 100).toFixed(0)}%
                       </span>
-                      <h3 className="text-base font-bold text-slate-900 mt-1.5">{item.title}</h3>
+                      <h3 className="text-base font-bold font-playfair text-slate-900 dark:text-white mt-1.5">
+                        {item.title}
+                      </h3>
                     </div>
                     <span
-                      className={`px-3 py-1 rounded-full text-xs font-bold ${
+                      className={`px-3 py-1 rounded-full text-xs font-bold border ${
                         item.status === "PENDING_APPROVAL"
-                          ? "bg-amber-100 text-amber-800"
+                          ? "bg-amber-500/15 text-amber-800 dark:text-amber-200 border-amber-500/35"
                           : item.status === "APPROVED"
-                          ? "bg-emerald-100 text-emerald-800"
-                          : "bg-rose-100 text-rose-800"
+                          ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-200 border-emerald-500/35"
+                          : "bg-rose-500/15 text-rose-700 dark:text-rose-200 border-rose-500/35"
                       }`}
                     >
                       {item.status}
                     </span>
                   </div>
 
-                  <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs space-y-1">
-                    <p className="font-bold text-slate-700">AI Reasoning Trace:</p>
+                  <div className="orbital-inset rounded-2xl p-3.5 text-xs space-y-1">
+                    <p className="font-bold text-[#0891B2] dark:text-white">AI Reasoning Trace:</p>
                     {item.reasoning_trace.map((step, i) => (
-                      <p key={i} className="text-slate-600">
+                      <p key={i} className="text-slate-700 dark:text-[#E5E5E5]">
                         {i + 1}. {step}
                       </p>
                     ))}
@@ -753,7 +765,9 @@ function FacultyPortalContent() {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">English Draft</label>
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-[#A3A3A3] mb-1">
+                        English Draft
+                      </label>
                       <textarea
                         rows={3}
                         disabled={item.status !== "PENDING_APPROVAL"}
@@ -764,11 +778,11 @@ function FacultyPortalContent() {
                             [item.id]: { en: e.target.value, local: prev[item.id]?.local ?? item.draft_message_local },
                           }))
                         }
-                        className="w-full rounded-xl border border-slate-200 p-3 text-xs"
+                        className="orbital-input w-full rounded-xl p-3 text-xs"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      <label className="block text-xs font-semibold text-slate-700 dark:text-[#A3A3A3] mb-1">
                         Localized Draft ({item.target_language.toUpperCase()})
                       </label>
                       <textarea
@@ -781,7 +795,7 @@ function FacultyPortalContent() {
                             [item.id]: { en: prev[item.id]?.en ?? item.draft_message_en, local: e.target.value },
                           }))
                         }
-                        className="w-full rounded-xl border border-slate-200 p-3 text-xs"
+                        className="orbital-input w-full rounded-xl p-3 text-xs"
                       />
                     </div>
                   </div>
@@ -791,7 +805,7 @@ function FacultyPortalContent() {
                       <button
                         type="button"
                         onClick={() => void handleDecision(item.id, "approve")}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+                        className="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-500/45 text-emerald-800 dark:text-emerald-200 text-xs font-bold"
                       >
                         <CheckCircle2 className="w-4 h-4" />
                         Approve &amp; Send
@@ -799,7 +813,7 @@ function FacultyPortalContent() {
                       <button
                         type="button"
                         onClick={() => void handleDecision(item.id, "reject")}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold"
+                        className="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/40 text-rose-700 dark:text-rose-200 text-xs font-bold"
                       >
                         <XCircle className="w-4 h-4" />
                         Reject
@@ -813,32 +827,28 @@ function FacultyPortalContent() {
         )}
       </main>
 
-      {/* Modal: Log Behavior / Activity Note */}
       {behaviorTarget && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <form
-            onSubmit={handleSubmitBehavior}
-            className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl"
-          >
-            <h3 className="text-lg font-bold text-slate-900">
+        <div className="fixed inset-0 bg-slate-950/70 dark:bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
+          <form onSubmit={handleSubmitBehavior} className="orbital-glass rounded-3xl max-w-md w-full p-6 space-y-4">
+            <h3 className="text-lg font-bold font-playfair text-slate-900 dark:text-white">
               Log Behavior / Activity Note — {behaviorTarget.full_name}
             </h3>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Sentiment</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-[#A3A3A3] mb-1">Sentiment</label>
               <div className="grid grid-cols-3 gap-2">
                 {(["POSITIVE", "NEUTRAL", "CONCERN"] as const).map((s) => (
                   <button
                     key={s}
                     type="button"
                     onClick={() => setBehaviorSentiment(s)}
-                    className={`py-2 rounded-xl text-xs font-bold border ${
+                    className={`cursor-pointer py-2 rounded-xl text-xs font-bold border ${
                       behaviorSentiment === s
                         ? s === "CONCERN"
-                          ? "bg-rose-600 text-white border-rose-600"
+                          ? "bg-rose-500 text-white border-rose-400"
                           : s === "POSITIVE"
-                          ? "bg-emerald-600 text-white border-emerald-600"
-                          : "bg-slate-800 text-white border-slate-800"
-                        : "bg-white text-slate-700 border-slate-200"
+                          ? "bg-emerald-500 text-[#070B19] border-emerald-400"
+                          : "bg-[#7FA0FF] text-[#070B19] border-[#7FA0FF] dark:bg-[#A3A3A3] dark:text-[#0A0A0A] dark:border-[#A3A3A3]"
+                        : "orbital-inset text-slate-700 dark:text-[#A3A3A3]"
                     }`}
                   >
                     {s}
@@ -847,37 +857,39 @@ function FacultyPortalContent() {
               </div>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Category</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-[#A3A3A3] mb-1">Category</label>
               <input
                 type="text"
                 required
                 value={behaviorCategory}
                 onChange={(e) => setBehaviorCategory(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+                className="orbital-input w-full rounded-xl px-3 py-2 text-xs"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Faculty Remark</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-[#A3A3A3] mb-1">
+                Faculty Remark
+              </label>
               <textarea
                 rows={3}
                 required
                 value={behaviorNote}
                 onChange={(e) => setBehaviorNote(e.target.value)}
                 placeholder="Describe observation, lab participation, or intervention reason..."
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+                className="orbital-input w-full rounded-xl px-3 py-2 text-xs"
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setBehaviorTarget(null)}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600"
+                className="cursor-pointer px-4 py-2 rounded-xl orbital-inset text-xs font-semibold text-slate-700 dark:text-[#A3A3A3]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"
+                className="cursor-pointer px-4 py-2 rounded-xl bg-gradient-to-r from-[#02EEFF] to-[#7FA0FF] dark:from-white dark:to-[#A3A3A3] text-[#070B19] dark:text-[#0A0A0A] text-xs font-extrabold"
               >
                 Save Behavior Note
               </button>
@@ -886,20 +898,20 @@ function FacultyPortalContent() {
         </div>
       )}
 
-      {/* Modal: Post Note / Assignment */}
       {showPostModal && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <form
-            onSubmit={handlePostContent}
-            className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl"
-          >
-            <h3 className="text-lg font-bold text-slate-900">Post to Student Course Feed &amp; Calendar</h3>
-            <div className="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl">
+        <div className="fixed inset-0 bg-slate-950/70 dark:bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
+          <form onSubmit={handlePostContent} className="orbital-glass rounded-3xl max-w-lg w-full p-6 space-y-4">
+            <h3 className="text-lg font-bold font-playfair text-slate-900 dark:text-white">
+              Post to Student Course Feed &amp; Calendar
+            </h3>
+            <div className="orbital-inset grid grid-cols-2 gap-2 p-1 rounded-xl">
               <button
                 type="button"
                 onClick={() => setPostMode("ASSIGNMENT")}
-                className={`py-2 rounded-lg text-xs font-bold ${
-                  postMode === "ASSIGNMENT" ? "bg-white text-indigo-700 shadow-sm" : "text-slate-600"
+                className={`cursor-pointer py-2 rounded-lg text-xs font-bold ${
+                  postMode === "ASSIGNMENT"
+                    ? "bg-[#02EEFF]/20 text-[#0E7490] dark:bg-[#A3A3A3] dark:text-[#0A0A0A]"
+                    : "text-slate-600 dark:text-[#A3A3A3]"
                 }`}
               >
                 Assignment (Auto-Syncs Calendar)
@@ -907,8 +919,10 @@ function FacultyPortalContent() {
               <button
                 type="button"
                 onClick={() => setPostMode("MATERIAL")}
-                className={`py-2 rounded-lg text-xs font-bold ${
-                  postMode === "MATERIAL" ? "bg-white text-indigo-700 shadow-sm" : "text-slate-600"
+                className={`cursor-pointer py-2 rounded-lg text-xs font-bold ${
+                  postMode === "MATERIAL"
+                    ? "bg-[#02EEFF]/20 text-[#0E7490] dark:bg-[#A3A3A3] dark:text-[#0A0A0A]"
+                    : "text-slate-600 dark:text-[#A3A3A3]"
                 }`}
               >
                 Study Note / Activity
@@ -916,58 +930,66 @@ function FacultyPortalContent() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Title</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-[#A3A3A3] mb-1">Title</label>
               <input
                 type="text"
                 required
                 value={postTitle}
                 onChange={(e) => setPostTitle(e.target.value)}
                 placeholder={postMode === "ASSIGNMENT" ? "e.g., BGP Path Selection Lab" : "e.g., Module 4 Socket Notes"}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+                className="orbital-input w-full rounded-xl px-3 py-2 text-xs"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Description / Summary</label>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-[#A3A3A3] mb-1">
+                Description / Summary
+              </label>
               <textarea
                 rows={3}
                 required
                 value={postBody}
                 onChange={(e) => setPostBody(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+                className="orbital-input w-full rounded-xl px-3 py-2 text-xs"
               />
             </div>
 
             {postMode === "ASSIGNMENT" ? (
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Due In (Hours)</label>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-[#A3A3A3] mb-1">
+                    Due In (Hours)
+                  </label>
                   <input
                     type="number"
                     min={1}
                     value={postDueHours}
                     onChange={(e) => setPostDueHours(Number(e.target.value))}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+                    className="orbital-input w-full rounded-xl px-3 py-2 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Max Marks</label>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-[#A3A3A3] mb-1">
+                    Max Marks
+                  </label>
                   <input
                     type="number"
                     min={10}
                     value={postMaxMarks}
                     onChange={(e) => setPostMaxMarks(Number(e.target.value))}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+                    className="orbital-input w-full rounded-xl px-3 py-2 text-xs"
                   />
                 </div>
               </div>
             ) : (
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Material Type</label>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-[#A3A3A3] mb-1">
+                  Material Type
+                </label>
                 <select
                   value={postMatType}
                   onChange={(e) => setPostMatType(e.target.value as "NOTE" | "ACTIVITY" | "VIDEO" | "SLIDES")}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+                  className="orbital-input w-full rounded-xl px-3 py-2 text-xs"
                 >
                   <option value="NOTE">NOTE</option>
                   <option value="ACTIVITY">ACTIVITY</option>
@@ -981,13 +1003,13 @@ function FacultyPortalContent() {
               <button
                 type="button"
                 onClick={() => setShowPostModal(false)}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600"
+                className="cursor-pointer px-4 py-2 rounded-xl orbital-inset text-xs font-semibold text-slate-700 dark:text-[#A3A3A3]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"
+                className="cursor-pointer px-4 py-2 rounded-xl bg-gradient-to-r from-[#02EEFF] to-[#7FA0FF] dark:from-white dark:to-[#A3A3A3] text-[#070B19] dark:text-[#0A0A0A] text-xs font-extrabold"
               >
                 Publish &amp; Sync
               </button>
@@ -995,7 +1017,7 @@ function FacultyPortalContent() {
           </form>
         </div>
       )}
-    </div>
+    </ProSignInAnimation>
   );
 }
 

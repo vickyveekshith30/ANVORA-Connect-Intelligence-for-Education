@@ -223,3 +223,55 @@ export interface ParentAckCard {
   parent_feedback_note?: string | null;
   callback_requested: boolean;
 }
+
+export interface MonthlySmsReport {
+  token: string;
+  report_url: string;
+  month_label: string;
+  generated_at: string;
+  student: {
+    id?: string | null;
+    name: string;
+    usn: string;
+    department?: string;
+    semester: number | string;
+    section?: string;
+    preferred_language?: LanguageCode;
+  };
+  parent: {
+    name: string;
+    phone: string;
+  };
+  metrics: {
+    overall_attendance_pct: number;
+    overall_grade: string;
+    risk_level: string;
+  };
+  performance_remarks: string;
+  acknowledged: boolean;
+  acknowledged_at?: string | null;
+  parent_feedback_note?: string | null;
+  callback_requested?: boolean;
+}
+
+export interface SmsDispatchLogItem {
+  token?: string;
+  month?: string;
+  student_usn: string;
+  student_name: string;
+  parent_name?: string;
+  parent_phone: string;
+  attendance_pct?: number;
+  overall_grade?: string;
+  report_url: string;
+  acknowledged?: boolean;
+  dispatched_at?: string;
+  sms_receipt: {
+    status: string;
+    provider?: string;
+    dry_run?: boolean;
+    message?: string;
+    request_id?: string;
+    error?: string;
+  };
+}

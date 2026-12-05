@@ -108,7 +108,22 @@ def test_monthly_dispatch_endpoint_respects_dry_run(tmp_path, monkeypatch, caplo
     try:
         with caplog.at_level(logging.INFO, logger="app.services.messaging"):
             with TestClient(app) as tc:
-                res = tc.post("/api/admin/monthly-reports/dispatch")
+                assert tc.post("/api/admin/monthly-reports/dispatch").status_code == 401
+                assert tc.get("/api/admin/monthly-reports/logs").status_code == 401
+
+                st_token = tc.post("/api/v1/auth/demo-login", json={"role": "STUDENT"}).json()["access_token"]
+                assert (
+                    tc.post(
+                        "/api/admin/monthly-reports/dispatch",
+                        headers={"Authorization": f"Bearer {st_token}"},
+                    ).status_code
+                    == 403
+                )
+
+                admin_token = tc.post("/api/v1/auth/demo-login", json={"role": "ADMIN"}).json()["access_token"]
+                admin_headers = {"Authorization": f"Bearer {admin_token}"}
+
+                res = tc.post("/api/admin/monthly-reports/dispatch", headers=admin_headers)
                 assert res.status_code == 200
                 body = res.json()
                 assert body["total_students"] == 6
@@ -120,6 +135,23 @@ def test_monthly_dispatch_endpoint_respects_dry_run(tmp_path, monkeypatch, caplo
                     assert "https://" not in receipt["payload"]["message"]
                     assert "http://" not in receipt["payload"]["message"]
                     assert "Academic Report for None" not in receipt["payload"]["message"]
+
+                logs_res = tc.get("/api/admin/monthly-reports/logs", headers=admin_headers)
+                assert logs_res.status_code == 200
+                assert len(logs_res.json()["logs"]) == 6
+
+                first_token = body["dispatches"][0]["token"]
+                rpt_res = tc.get(f"/api/parent/report/{first_token}")
+                assert rpt_res.status_code == 200
+                assert rpt_res.json()["acknowledged"] is False
+
+                ack_res = tc.post(
+                    f"/api/parent/report/{first_token}",
+                    json={"parent_feedback_note": "Reviewed report", "callback_requested": True},
+                )
+                assert ack_res.status_code == 200
+                assert ack_res.json()["status"] == "ACKNOWLEDGED"
+                assert ack_res.json()["callback_requested"] is True
     finally:
         repo_module._repo_instance = None
         MONTHLY_REPORTS_STORE.clear()

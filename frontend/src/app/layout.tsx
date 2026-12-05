@@ -1,11 +1,22 @@
 import type { Metadata } from "next";
+import { Playfair_Display } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth";
+import { ThemeProvider } from "@/lib/theme";
+
+const playfairDisplay = Playfair_Display({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800", "900"],
+  variable: "--font-playfair",
+  display: "swap",
+});
+
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('anvora_theme');var r=document.documentElement;if(t==='light'){r.classList.remove('dark');r.style.colorScheme='light';}else{r.classList.add('dark');r.style.colorScheme='dark';}}catch(e){}})();`;
 
 export const metadata: Metadata = {
-  title: "CampusPulse AI — Smart School & College Management",
+  title: "ANVORA - Connect Intelligent for Education",
   description:
-    "Agentic AI Academic Management, Early Student Intervention, Smart Substitution & Human-in-the-Loop Governance Platform.",
+    "Smart School/College Management and Intervention Assistant with autonomous LangGraph workflows, Early Student Intervention, Smart Substitution, and HITL Governance.",
 };
 
 export default function RootLayout({
@@ -14,9 +25,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="min-h-screen bg-slate-50 text-slate-900 font-sans">
-        <AuthProvider>{children}</AuthProvider>
+    <html lang="en" className={`${playfairDisplay.variable} dark`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body
+        className={`${playfairDisplay.className} min-h-screen font-playfair antialiased selection:bg-[#02EEFF]/25 selection:text-slate-900 dark:selection:text-white`}
+      >
+        <ThemeProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );
