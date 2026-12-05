@@ -20,7 +20,6 @@
 - [Portals & API Overview](#portals--api-overview)
 - [Repository Structure](#repository-structure)
 - [Getting Started (Local)](#getting-started-local)
-- [Deployment (Vercel + Render)](#deployment-vercel--render)
 - [Environment Configuration](#environment-configuration)
 - [Testing & Verification](#testing--verification)
 - [3-Minute Demo Walkthrough](#3-minute-demo-walkthrough)
